@@ -2,9 +2,12 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { DndProvider, useDrag, useDrop } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
 
 interface CalendarDay {
   date: Date;
@@ -12,12 +15,166 @@ interface CalendarDay {
   schedules: any[];
 }
 
-export default function CalendarView() {
-  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 1, 1)); // February 2026
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+interface DragItem {
+  scheduleId: number;
+  unitId: number;
+  unitNumber: string;
+}
+
+function ScheduleCard({ schedule, unit, onRemove }: any) {
+  const [{ isDragging }, drag] = useDrag(() => ({
+    type: 'schedule',
+    item: { scheduleId: schedule.id, unitId: schedule.unitId, unitNumber: unit?.unitNumber },
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  }), [schedule.id]);
   
-  const { data: schedules = [], refetch } = trpc.schedules.list.useQuery();
-  const { data: units = [] } = trpc.units.list.useQuery();
+  const dragRef = drag as any;
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'confirmed':
+        return 'bg-green-500';
+      case 'finished':
+        return 'bg-blue-500';
+      default:
+        return 'bg-yellow-500';
+    }
+  };
+
+  const getLoadBankColor = (loadBank: string) => {
+    if (loadBank?.includes('1250')) return 'border-l-4 border-l-blue-500';
+    if (loadBank?.includes('100')) return 'border-l-4 border-l-orange-500';
+    return '';
+  };
+
+  return (
+    <div
+      ref={dragRef}
+      className={`text-xs p-2 rounded ${getStatusColor(schedule.status)} ${getLoadBankColor(unit?.loadBank)} text-white cursor-move relative group ${
+        isDragging ? 'opacity-50' : ''
+      }`}
+    >
+      <button
+        onClick={(e) => {
+          e.stopPropagation();
+          onRemove(schedule.id);
+        }}
+        className="absolute -top-1 -right-1 bg-red-600 hover:bg-red-700 rounded-full p-0.5 opacity-0 group-hover:opacity-100 transition-opacity"
+      >
+        <X className="h-3 w-3" />
+      </button>
+      <div className="font-medium truncate pr-4">{unit?.unitNumber || 'Unknown'}</div>
+      <div className="text-[10px] opacity-90 truncate">{unit?.loadBank}</div>
+    </div>
+  );
+}
+
+function TimeSlot({ date, timeSlot, schedules, units, onDrop, onAddUnit }: any) {
+  const [{ isOver }, drop] = useDrop(() => ({
+    accept: 'schedule',
+    drop: (item: DragItem) => onDrop(item, date, timeSlot),
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+    }),
+  }), [date, timeSlot]);
+  
+  const dropRef = drop as any;
+
+  const slotSchedules = schedules.filter((s: any) => s.timeSlot === timeSlot);
+
+  return (
+    <div
+      ref={dropRef}
+      className={`min-h-[60px] p-1.5 border rounded ${
+        isOver ? 'bg-accent/20 border-accent' : 'border-border'
+      } ${slotSchedules.length === 0 ? 'cursor-pointer hover:bg-accent/5' : ''}`}
+      onClick={() => {
+        if (slotSchedules.length === 0) {
+          onAddUnit(date, timeSlot);
+        }
+      }}
+    >
+      <div className="text-[10px] font-medium text-muted-foreground mb-1">
+        {timeSlot === '8am' ? '8 AM' : '1 PM'}
+      </div>
+      <div className="space-y-1">
+        {slotSchedules.length > 0 ? (
+          slotSchedules.map((schedule: any) => {
+            const unit = units.find((u: any) => u.id === schedule.unitId);
+            return (
+              <ScheduleCard
+                key={schedule.id}
+                schedule={schedule}
+                unit={unit}
+                onRemove={(id: number) => onDrop({ scheduleId: id, unitId: schedule.unitId, unitNumber: unit?.unitNumber }, null, null)}
+              />
+            );
+          })
+        ) : (
+          <div className="text-[10px] text-muted-foreground text-center py-2">
+            Click to add
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CalendarViewContent() {
+  const [currentMonth, setCurrentMonth] = useState(new Date(2026, 1, 1)); // February 2026
+  const [selectedSlot, setSelectedSlot] = useState<{ date: Date; timeSlot: string } | null>(null);
+  const [isInitialized, setIsInitialized] = useState(false);
+  
+  const { data: schedules = [], refetch: refetchSchedules } = trpc.schedules.list.useQuery();
+  const { data: units = [], refetch: refetchUnits } = trpc.units.list.useQuery();
+  const seedUnitsMutation = trpc.units.seedUnits.useMutation();
+  const autoScheduleMutation = trpc.schedules.autoSchedule.useMutation();
+  const createScheduleMutation = trpc.schedules.create.useMutation();
+  const updateScheduleMutation = trpc.schedules.update.useMutation();
+  const deleteScheduleMutation = trpc.schedules.delete.useMutation();
+
+  // Initialize: seed units and auto-schedule on first load
+  useEffect(() => {
+    if (!isInitialized && units.length === 0) {
+      seedUnitsMutation.mutate(undefined, {
+        onSuccess: (data) => {
+          toast.success(data.message);
+          refetchUnits().then(() => {
+            // After units are seeded, auto-schedule them
+            autoScheduleMutation.mutate(undefined, {
+              onSuccess: (scheduleData) => {
+                toast.success(scheduleData.message);
+                refetchSchedules();
+                setIsInitialized(true);
+              },
+              onError: (error) => {
+                toast.error(`Auto-schedule failed: ${error.message}`);
+              }
+            });
+          });
+        },
+        onError: (error) => {
+          toast.error(`Failed to seed units: ${error.message}`);
+        }
+      });
+    } else if (units.length > 0 && schedules.length === 0 && !isInitialized) {
+      // Units exist but no schedules, auto-schedule
+      autoScheduleMutation.mutate(undefined, {
+        onSuccess: (data) => {
+          toast.success(data.message);
+          refetchSchedules();
+          setIsInitialized(true);
+        },
+        onError: (error) => {
+          toast.error(`Auto-schedule failed: ${error.message}`);
+        }
+      });
+    } else if (units.length > 0 && schedules.length > 0) {
+      setIsInitialized(true);
+    }
+  }, [units.length, schedules.length, isInitialized]);
 
   // Generate weekdays only (Mon-Fri)
   const generateWeekdays = (): CalendarDay[] => {
@@ -64,6 +221,69 @@ export default function CalendarView() {
     return false;
   };
 
+  const handleDrop = (item: DragItem, targetDate: Date | null, targetTimeSlot: string | null) => {
+    if (targetDate === null || targetTimeSlot === null) {
+      // Remove from calendar (unschedule)
+      deleteScheduleMutation.mutate(
+        { id: item.scheduleId },
+        {
+          onSuccess: () => {
+            toast.success(`${item.unitNumber} removed from schedule`);
+            refetchSchedules();
+          },
+          onError: (error) => {
+            toast.error(`Failed to remove: ${error.message}`);
+          }
+        }
+      );
+    } else {
+      // Move to new slot
+      updateScheduleMutation.mutate(
+        {
+          id: item.scheduleId,
+          scheduleDate: targetDate.toISOString(),
+          timeSlot: targetTimeSlot as '8am' | '1pm',
+        },
+        {
+          onSuccess: () => {
+            toast.success(`${item.unitNumber} rescheduled`);
+            refetchSchedules();
+          },
+          onError: (error) => {
+            toast.error(`Failed to reschedule: ${error.message}`);
+          }
+        }
+      );
+    }
+  };
+
+  const handleAddUnit = (date: Date, timeSlot: string) => {
+    setSelectedSlot({ date, timeSlot });
+  };
+
+  const handleSelectUnit = (unitId: number) => {
+    if (!selectedSlot) return;
+
+    createScheduleMutation.mutate(
+      {
+        unitId,
+        scheduleDate: selectedSlot.date.toISOString(),
+        timeSlot: selectedSlot.timeSlot as '8am' | '1pm',
+        status: 'scheduled',
+      },
+      {
+        onSuccess: () => {
+          toast.success('Unit scheduled successfully');
+          refetchSchedules();
+          setSelectedSlot(null);
+        },
+        onError: (error) => {
+          toast.error(`Failed to schedule: ${error.message}`);
+        }
+      }
+    );
+  };
+
   const weekdays = generateWeekdays();
   
   const monthNames = [
@@ -72,35 +292,34 @@ export default function CalendarView() {
   ];
 
   const goToPreviousMonth = () => {
-    // Don't go before February 2026
-    if (currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 1) {
-      return;
-    }
+    if (currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 1) return;
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1));
   };
 
   const goToNextMonth = () => {
-    // Don't go past March 2026
-    if (currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 2) {
-      return;
-    }
+    if (currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 2) return;
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1));
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'confirmed':
-        return 'bg-green-500';
-      case 'finished':
-        return 'bg-blue-500';
-      default:
-        return 'bg-yellow-500';
-    }
   };
 
   const getDayName = (date: Date) => {
     return date.toLocaleDateString('en-US', { weekday: 'short' });
   };
+
+  // Get unscheduled units
+  const scheduledUnitIds = new Set(schedules.map((s: any) => s.unitId));
+  const unscheduledUnits = units.filter((u: any) => !scheduledUnitIds.has(u.id));
+
+  if (!isInitialized) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-primary" />
+          <p className="text-lg font-medium">Initializing calendar...</p>
+          <p className="text-sm text-muted-foreground">Loading units and creating schedule</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -130,7 +349,7 @@ export default function CalendarView() {
             </div>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            February - March 2026 • Weekdays Only (Mon-Fri) • First week of February (2-6) is blocked
+            February - March 2026 • Weekdays Only (Mon-Fri) • Drag to reschedule • Click slots to add units
           </p>
         </CardHeader>
         <CardContent>
@@ -151,16 +370,10 @@ export default function CalendarView() {
                 <div
                   key={index}
                   className={`
-                    min-h-32 p-3 border rounded-lg transition-colors
-                    ${day.isBlocked ? 'bg-destructive/10 border-destructive/30' : 'bg-card'}
+                    min-h-36 p-3 border-2 rounded-lg transition-colors
+                    ${day.isBlocked ? 'bg-destructive/10 border-destructive/30' : 'bg-card border-border'}
                     ${isToday ? 'ring-2 ring-accent' : ''}
-                    ${!day.isBlocked ? 'hover:bg-accent/5 cursor-pointer' : ''}
                   `}
-                  onClick={() => {
-                    if (!day.isBlocked) {
-                      setSelectedDate(day.date);
-                    }
-                  }}
                 >
                   <div className="flex items-start justify-between mb-2">
                     <div>
@@ -179,29 +392,26 @@ export default function CalendarView() {
                   </div>
                   
                   {/* Time slots */}
-                  <div className="space-y-1.5">
-                    {day.schedules.length > 0 ? (
-                      day.schedules.map((schedule, idx) => {
-                        const unit = units.find(u => u.id === schedule.unitId);
-                        return (
-                          <div
-                            key={idx}
-                            className={`text-xs p-1.5 rounded ${getStatusColor(schedule.status)} text-white`}
-                          >
-                            <div className="font-medium">{schedule.timeSlot === '8am' ? '8 AM' : '1 PM'}</div>
-                            {unit && <div className="truncate">{unit.unitNumber}</div>}
-                          </div>
-                        );
-                      })
-                    ) : (
-                      !day.isBlocked && (
-                        <div className="text-xs text-muted-foreground space-y-1">
-                          <div className="p-1 border border-dashed rounded">8 AM: Available</div>
-                          <div className="p-1 border border-dashed rounded">1 PM: Available</div>
-                        </div>
-                      )
-                    )}
-                  </div>
+                  {!day.isBlocked && (
+                    <div className="space-y-2">
+                      <TimeSlot
+                        date={day.date}
+                        timeSlot="8am"
+                        schedules={day.schedules}
+                        units={units}
+                        onDrop={handleDrop}
+                        onAddUnit={handleAddUnit}
+                      />
+                      <TimeSlot
+                        date={day.date}
+                        timeSlot="1pm"
+                        schedules={day.schedules}
+                        units={units}
+                        onDrop={handleDrop}
+                        onAddUnit={handleAddUnit}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -222,32 +432,81 @@ export default function CalendarView() {
               <span>Finished</span>
             </div>
             <div className="flex items-center gap-2">
-              <div className="w-4 h-4 rounded bg-destructive/10 border border-destructive/30"></div>
-              <span>Blocked</span>
+              <div className="w-3 h-4 bg-blue-500"></div>
+              <span>1250 Avtron Trailer</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-4 bg-orange-500"></div>
+              <span>100 Simplex Suitcase</span>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {selectedDate && (
+      {/* Unscheduled Units */}
+      {unscheduledUnits.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>
-              Schedule for {selectedDate.toLocaleDateString('en-US', { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
-                day: 'numeric' 
-              })}
-            </CardTitle>
+            <CardTitle>Unscheduled Units ({unscheduledUnits.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Click on a unit in the Units tab to schedule it for this date.
-            </p>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {unscheduledUnits.map((unit: any) => (
+                <div
+                  key={unit.id}
+                  className="p-3 border rounded-lg bg-muted/50 text-sm"
+                >
+                  <div className="font-medium">{unit.unitNumber}</div>
+                  <div className="text-xs text-muted-foreground">{unit.loadBank}</div>
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       )}
+
+      {/* Unit Selection Dialog */}
+      <Dialog open={selectedSlot !== null} onOpenChange={() => setSelectedSlot(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>
+              Select Unit for {selectedSlot?.date.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                month: 'long', 
+                day: 'numeric' 
+              })} at {selectedSlot?.timeSlot === '8am' ? '8 AM' : '1 PM'}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-3 mt-4">
+            {unscheduledUnits.map((unit: any) => (
+              <Button
+                key={unit.id}
+                variant="outline"
+                className="h-auto py-4 flex flex-col items-start"
+                onClick={() => handleSelectUnit(unit.id)}
+              >
+                <div className="font-semibold">{unit.unitNumber}</div>
+                <div className="text-xs text-muted-foreground">{unit.location}</div>
+                <div className="text-xs font-medium mt-1">{unit.loadBank}</div>
+                <div className="text-xs text-muted-foreground">{unit.kw} kW</div>
+              </Button>
+            ))}
+          </div>
+          {unscheduledUnits.length === 0 && (
+            <p className="text-center text-muted-foreground py-8">
+              All units are currently scheduled
+            </p>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+export default function CalendarView() {
+  return (
+    <DndProvider backend={HTML5Backend}>
+      <CalendarViewContent />
+    </DndProvider>
   );
 }

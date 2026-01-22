@@ -84,6 +84,21 @@ export const appRouter = router({
       return await getAllUnits();
     }),
     
+    seedUnits: publicProcedure.mutation(async () => {
+      // Check if units already exist
+      const existing = await getAllUnits();
+      if (existing.length > 0) {
+        return { success: true, message: 'Units already seeded', count: existing.length };
+      }
+      
+      // Insert all units from JSON
+      for (const unit of unitsData) {
+        await createUnit(unit);
+      }
+      
+      return { success: true, message: 'Units seeded successfully', count: unitsData.length };
+    }),
+    
     seed: publicProcedure.mutation(async () => {
       // Transform and seed units
       const units = unitsData.map((unit: any) => ({
@@ -121,6 +136,69 @@ export const appRouter = router({
       return await getAllSchedules();
     }),
     
+    autoSchedule: publicProcedure.mutation(async () => {
+      // Get all units
+      const units = await getAllUnits();
+      if (units.length === 0) {
+        throw new Error('No units available. Please seed units first.');
+      }
+      
+      // Clear existing schedules
+      const existing = await getAllSchedules();
+      for (const schedule of existing) {
+        await deleteSchedule(schedule.id);
+      }
+      
+      // Generate weekdays for Feb-March 2026, excluding blocked dates (Feb 2-6)
+      const weekdays = [];
+      for (let month = 1; month <= 2; month++) { // Feb (1) and March (2)
+        const daysInMonth = new Date(2026, month + 1, 0).getDate();
+        for (let day = 1; day <= daysInMonth; day++) {
+          const date = new Date(2026, month, day);
+          const dayOfWeek = date.getDay();
+          
+          // Only weekdays (Mon-Fri)
+          if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+            // Skip blocked dates (Feb 2-6)
+            if (month === 1 && day >= 2 && day <= 6) {
+              continue;
+            }
+            weekdays.push(date);
+          }
+        }
+      }
+      
+      // Distribute units across available dates
+      let unitIndex = 0;
+      const timeSlots: ('8am' | '1pm')[] = ['8am', '1pm'];
+      
+      for (const date of weekdays) {
+        for (const timeSlot of timeSlots) {
+          if (unitIndex >= units.length) {
+            break; // All units scheduled
+          }
+          
+          const unit = units[unitIndex];
+          await createSchedule({
+            unitId: unit.id,
+            scheduleDate: date,
+            timeSlot: timeSlot,
+            status: 'scheduled',
+            technicianName: null,
+            clientNotes: null,
+          });
+          
+          unitIndex++;
+        }
+        
+        if (unitIndex >= units.length) {
+          break;
+        }
+      }
+      
+      return { success: true, message: `Scheduled ${unitIndex} units`, count: unitIndex };
+    }),
+    
     getByDateRange: publicProcedure
       .input(z.object({
         startDate: z.string(),
@@ -137,6 +215,7 @@ export const appRouter = router({
         unitId: z.number(),
         scheduleDate: z.string(),
         timeSlot: z.enum(['8am', '1pm']),
+        status: z.enum(['scheduled', 'confirmed', 'finished']).optional(),
         technicianName: z.string().optional(),
         clientNotes: z.string().optional(),
       }))
@@ -151,13 +230,19 @@ export const appRouter = router({
     update: publicProcedure
       .input(z.object({
         id: z.number(),
+        scheduleDate: z.string().optional(),
+        timeSlot: z.enum(['8am', '1pm']).optional(),
         technicianName: z.string().optional(),
         status: z.enum(['scheduled', 'confirmed', 'finished']).optional(),
         clientNotes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        const { id, ...updates } = input;
-        await updateSchedule(id, updates);
+        const { id, scheduleDate, ...updates } = input;
+        const finalUpdates = {
+          ...updates,
+          ...(scheduleDate ? { scheduleDate: new Date(scheduleDate) } : {}),
+        };
+        await updateSchedule(id, finalUpdates);
         return { success: true };
       }),
     

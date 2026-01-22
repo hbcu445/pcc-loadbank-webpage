@@ -50,3 +50,9 @@
 - [x] Remove duplicate header from main layout
 - [x] Add logout button in upper right corner
 - [x] Add contact info (Louis Slaughter 850-982-3349) under PCC subtitle
+- [x] Pre-populate calendar with all 21 units automatically scheduled
+- [x] Add remove button on each unit tile in calendar to unschedule
+- [x] Make 8 AM and 1 PM time slots clickable to open unit selection dialog
+- [x] Implement drag-and-drop functionality for units within calendar
+- [x] Create unscheduled units list/panel
+- [x] Seed database with all 21 units from units.json
