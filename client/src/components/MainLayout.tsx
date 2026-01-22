@@ -38,42 +38,8 @@ export default function MainLayout({ children, currentView, onViewChange }: Main
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {/* Header */}
-      <header className="bg-primary text-primary-foreground shadow-lg">
-        <div className="container py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-6">
-              <img 
-                src="/logos/GeneratorSource_Logo_Wide.jpg" 
-                alt="Generator Source" 
-                className="h-12 object-contain bg-white px-3 py-1 rounded"
-              />
-              <div className="text-sm">
-                <p className="font-semibold">Generator Source</p>
-                <p className="text-primary-foreground/80">Sales • Rentals • Service</p>
-              </div>
-            </div>
-            
-            <div className="text-right text-sm">
-              <p className="font-semibold">Contact: Mr. Louis Slaughter</p>
-              <p className="text-primary-foreground/80">250 Brent Lane, Pensacola, FL</p>
-            </div>
-            
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={handleLogout}
-              className="bg-white/10 border-white/20 hover:bg-white/20 text-white"
-            >
-              <LogOut className="h-4 w-4 mr-2" />
-              Logout
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Banner with Logos */}
-      <div className="bg-gradient-to-r from-secondary via-primary to-secondary text-white py-6 shadow-md">
+      {/* Banner with Logos and Logout */}
+      <div className="bg-gradient-to-r from-secondary via-primary to-secondary text-white py-6 shadow-md relative">
         <div className="container">
           <div className="flex items-center justify-between">
             <img 
@@ -85,13 +51,26 @@ export default function MainLayout({ children, currentView, onViewChange }: Main
             <div className="text-center flex-1 px-8">
               <h1 className="text-3xl font-bold mb-1">Load Bank Test Scheduler</h1>
               <p className="text-white/90 text-lg">Prepared for Pensacola Christian College</p>
+              <p className="text-white/70 text-sm mt-1">Contact: Louis Slaughter 850-982-3349</p>
             </div>
             
-            <img 
-              src="/logos/PCC_Logo_WithAddress.png" 
-              alt="Pensacola Christian College" 
-              className="h-16 object-contain bg-white px-4 py-2 rounded"
-            />
+            <div className="flex flex-col items-end gap-3">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={handleLogout}
+                className="bg-white/10 border-white/20 hover:bg-white/20 text-white"
+              >
+                <LogOut className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
+              
+              <img 
+                src="/logos/PCC_Logo_WithAddress.png" 
+                alt="Pensacola Christian College" 
+                className="h-14 object-contain bg-white px-4 py-2 rounded"
+              />
+            </div>
           </div>
         </div>
       </div>

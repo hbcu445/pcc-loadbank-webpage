@@ -47,3 +47,6 @@
 
 - [x] Hide Saturdays and Sundays from calendar display (show only weekdays)
 - [x] Fix deployment - ensure data files are included in build
+- [x] Remove duplicate header from main layout
+- [x] Add logout button in upper right corner
+- [x] Add contact info (Louis Slaughter 850-982-3349) under PCC subtitle
