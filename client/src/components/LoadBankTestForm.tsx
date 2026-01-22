@@ -39,6 +39,11 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
     load100Frequency: "",
     load100Amps: "",
     
+    // Environmental Conditions
+    ambientTemperature: "",
+    humidity: "",
+    weather: "",
+    
     // Observations
     observations: "",
     techNotes: "",
@@ -320,6 +325,39 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
                   step="0.1"
                   value={formData.load100Amps}
                   onChange={(e) => updateField('load100Amps', e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Environmental Conditions */}
+          <div className="bg-blue-50 p-4 rounded-lg space-y-4">
+            <h3 className="font-semibold text-lg">Environmental Conditions</h3>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>Ambient Temperature (°F)</Label>
+                <Input
+                  type="number"
+                  value={formData.ambientTemperature}
+                  onChange={(e) => updateField('ambientTemperature', e.target.value)}
+                  placeholder="e.g., 75"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Humidity (%)</Label>
+                <Input
+                  type="number"
+                  value={formData.humidity}
+                  onChange={(e) => updateField('humidity', e.target.value)}
+                  placeholder="e.g., 60"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Weather Conditions</Label>
+                <Input
+                  value={formData.weather}
+                  onChange={(e) => updateField('weather', e.target.value)}
+                  placeholder="e.g., Clear, Cloudy, Rainy"
                 />
               </div>
             </div>

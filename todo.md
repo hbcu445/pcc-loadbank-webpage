@@ -116,3 +116,22 @@
   - NEMA Rating
   - Exerciser Setting
 - [x] Add ATS 2 section with same fields as ATS 1
+
+## Unit Check-In Form Simplification
+
+- [x] Remove redundant fields (tech name, time in, time out - already captured in schedule detail)
+- [x] Simplify to 3 identification fields: Customer Unit#, GS Unit#, Service Order#
+- [x] Reorganize Generator block with proper order (no overlapping):
+  - Manufacturer
+  - Model
+  - kW Rating
+  - Engine Manufacturer
+  - Engine Model
+  - Engine Serial#
+  - Voltage
+  - Phase
+  - Run Hours
+- [x] Remove Environmental Conditions from Unit Setup Form
+- [x] Add Environmental Conditions to Load Bank Report Form
+- [x] Reorganize ATS1 and ATS2 blocks (neat, clean, no overlapping fields)
+- [x] Add "Save Draft" button alongside Cancel and Save Setup Form

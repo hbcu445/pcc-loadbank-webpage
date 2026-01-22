@@ -17,25 +17,21 @@ interface UnitSetupFormProps {
 
 export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitNumber }: UnitSetupFormProps) {
   const [formData, setFormData] = useState({
-    // Tech and timing
-    techName: "",
+    // Identification (3 fields only)
+    customerUnitNumber: "",
     gsUnitNumber: "",
-    serviceDate: new Date().toISOString().split('T')[0],
-    timeIn: "",
-    timeOut: "",
     serviceOrder: "",
     
-    // Generator specs (restructured)
+    // Generator Specifications (proper order, no overlapping)
     manufacturer: "",
-    runHours: "",
-    engineManufacturer: "",
     genModel: "",
-    genSerial: "",
     kw: "",
-    voltage: "",
-    phase: "",
+    engineManufacturer: "",
     engineModel: "",
     engineSerial: "",
+    voltage: "",
+    phase: "",
+    runHours: "",
     
     // Alternator
     alternatorMake: "",
@@ -43,33 +39,29 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
     alternatorSerial: "",
     alternatorLeads: "",
     
-    // Fuel tank (restructured)
-    fuelTankType: "", // Base Tank / Stand Alone
+    // Fuel Tank
+    fuelTankType: "",
     fuelTankManufacturer: "",
     fuelTankSizeGallons: "",
     fuelTankULListing: "",
     
-    // Environmental
-    ambientTemp: "",
-    relativeHumidity: "",
-    
-    // ATS 1 (enhanced)
+    // ATS 1
     ats1Manufacturer: "",
     ats1Model: "",
     ats1RatingAmp: "",
     ats1Voltage: "",
     ats1Phase: "",
-    ats1PoleType: "", // 3 Pole or 4 Pole
+    ats1PoleType: "",
     ats1NemaRating: "",
     ats1ExerciserSetting: "",
     
-    // ATS 2 (new)
+    // ATS 2
     ats2Manufacturer: "",
     ats2Model: "",
     ats2RatingAmp: "",
     ats2Voltage: "",
     ats2Phase: "",
-    ats2PoleType: "", // 3 Pole or 4 Pole
+    ats2PoleType: "",
     ats2NemaRating: "",
     ats2ExerciserSetting: "",
   });
@@ -96,12 +88,13 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
   const handleAutoSave = () => {
     const dataToSave = {
       ...formData,
-      // Add customer info in background
+      // Add customer info and tech info in background
       customerName: "Pensacola Christian College",
       customerContact: "Mr. Louis Slaughter",
       telephone: "850-982-3349",
       customerStreet: "250 Brent Lane",
       customerCity: "Pensacola, FL",
+      serviceDate: new Date().toISOString().split('T')[0],
     };
     
     if (setupId) {
@@ -127,15 +120,21 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
     }
   };
 
+  const handleSaveDraft = () => {
+    handleAutoSave();
+    toast.success("Draft saved!");
+  };
+
   const handleSubmit = () => {
     const dataToSave = {
       ...formData,
-      // Add customer info in background
+      // Add customer info and tech info in background
       customerName: "Pensacola Christian College",
       customerContact: "Mr. Louis Slaughter",
       telephone: "850-982-3349",
       customerStreet: "250 Brent Lane",
       customerCity: "Pensacola, FL",
+      serviceDate: new Date().toISOString().split('T')[0],
     };
     
     if (setupId) {
@@ -171,17 +170,21 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
       <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl">Unit Check-In / Setup Sheet - Unit {unitNumber}</DialogTitle>
-          <p className="text-sm text-muted-foreground">Form auto-saves every 30 seconds • Customer info added automatically</p>
+          <p className="text-sm text-muted-foreground">Form auto-saves every 30 seconds</p>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* Tech and Timing Info */}
-          <div className="bg-blue-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Technician & Service Information</h3>
+          {/* Identification Block - 3 Fields */}
+          <div className="bg-blue-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">Unit Identification</h3>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
-                <Label>Tech Name</Label>
-                <Input value={formData.techName} onChange={(e) => updateField('techName', e.target.value)} />
+                <Label>Customer Unit#</Label>
+                <Input 
+                  value={formData.customerUnitNumber} 
+                  onChange={(e) => updateField('customerUnitNumber', e.target.value)} 
+                  placeholder="PCC unit identifier"
+                />
               </div>
               <div className="space-y-2">
                 <Label>GS Unit#</Label>
@@ -192,55 +195,70 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 />
               </div>
               <div className="space-y-2">
-                <Label>Service Date</Label>
-                <Input type="date" value={formData.serviceDate} onChange={(e) => updateField('serviceDate', e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Service Order #</Label>
-                <Input value={formData.serviceOrder} onChange={(e) => updateField('serviceOrder', e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Time In</Label>
-                <Input type="time" value={formData.timeIn} onChange={(e) => updateField('timeIn', e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Time Out</Label>
-                <Input type="time" value={formData.timeOut} onChange={(e) => updateField('timeOut', e.target.value)} />
+                <Label>Service Order#</Label>
+                <Input 
+                  value={formData.serviceOrder} 
+                  onChange={(e) => updateField('serviceOrder', e.target.value)} 
+                />
               </div>
             </div>
           </div>
 
-          {/* Generator Specifications - Restructured */}
-          <div className="bg-green-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Generator Specifications</h3>
+          {/* Generator Specifications - Proper Order, No Overlapping */}
+          <div className="bg-green-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">Generator Specifications</h3>
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Manufacturer</Label>
-                <Input value={formData.manufacturer} onChange={(e) => updateField('manufacturer', e.target.value)} placeholder="e.g., Caterpillar, Cummins" />
+                <Input 
+                  value={formData.manufacturer} 
+                  onChange={(e) => updateField('manufacturer', e.target.value)} 
+                  placeholder="e.g., Caterpillar, Cummins"
+                />
               </div>
               <div className="space-y-2">
-                <Label>Run Hours</Label>
-                <Input value={formData.runHours} onChange={(e) => updateField('runHours', e.target.value)} type="number" />
+                <Label>Model</Label>
+                <Input 
+                  value={formData.genModel} 
+                  onChange={(e) => updateField('genModel', e.target.value)} 
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>kW Rating</Label>
+                <Input 
+                  value={formData.kw} 
+                  onChange={(e) => updateField('kw', e.target.value)} 
+                  type="number"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Engine Manufacturer</Label>
-                <Input value={formData.engineManufacturer} onChange={(e) => updateField('engineManufacturer', e.target.value)} />
+                <Input 
+                  value={formData.engineManufacturer} 
+                  onChange={(e) => updateField('engineManufacturer', e.target.value)} 
+                />
               </div>
               <div className="space-y-2">
-                <Label>Gen Model</Label>
-                <Input value={formData.genModel} onChange={(e) => updateField('genModel', e.target.value)} />
+                <Label>Engine Model</Label>
+                <Input 
+                  value={formData.engineModel} 
+                  onChange={(e) => updateField('engineModel', e.target.value)} 
+                />
               </div>
               <div className="space-y-2">
-                <Label>Gen Serial</Label>
-                <Input value={formData.genSerial} onChange={(e) => updateField('genSerial', e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>kW</Label>
-                <Input value={formData.kw} onChange={(e) => updateField('kw', e.target.value)} type="number" />
+                <Label>Engine Serial#</Label>
+                <Input 
+                  value={formData.engineSerial} 
+                  onChange={(e) => updateField('engineSerial', e.target.value)} 
+                />
               </div>
               <div className="space-y-2">
                 <Label>Voltage</Label>
-                <Input value={formData.voltage} onChange={(e) => updateField('voltage', e.target.value)} placeholder="e.g., 240/120, 480/277" />
+                <Input 
+                  value={formData.voltage} 
+                  onChange={(e) => updateField('voltage', e.target.value)} 
+                  placeholder="e.g., 240/120, 480/277"
+                />
               </div>
               <div className="space-y-2">
                 <Label>Phase</Label>
@@ -255,19 +273,19 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Engine Model</Label>
-                <Input value={formData.engineModel} onChange={(e) => updateField('engineModel', e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label>Engine Serial</Label>
-                <Input value={formData.engineSerial} onChange={(e) => updateField('engineSerial', e.target.value)} />
+                <Label>Run Hours</Label>
+                <Input 
+                  value={formData.runHours} 
+                  onChange={(e) => updateField('runHours', e.target.value)} 
+                  type="number"
+                />
               </div>
             </div>
           </div>
 
           {/* Alternator Information */}
-          <div className="bg-purple-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Alternator Information</h3>
+          <div className="bg-purple-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">Alternator Information</h3>
             <div className="grid grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>Alternator Make</Label>
@@ -288,10 +306,10 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
             </div>
           </div>
 
-          {/* Fuel Tank Information - Restructured */}
-          <div className="bg-orange-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Fuel Tank Information</h3>
-            <div className="grid grid-cols-2 gap-4">
+          {/* Fuel Tank Information */}
+          <div className="bg-orange-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">Fuel Tank Information</h3>
+            <div className="grid grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>Fuel Tank Type</Label>
                 <Select value={formData.fuelTankType} onValueChange={(v) => updateField('fuelTankType', v)}>
@@ -319,24 +337,9 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
             </div>
           </div>
 
-          {/* Environmental Conditions */}
-          <div className="bg-gray-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">Environmental Conditions</h3>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Ambient Temperature (°F)</Label>
-                <Input value={formData.ambientTemp} onChange={(e) => updateField('ambientTemp', e.target.value)} type="number" />
-              </div>
-              <div className="space-y-2">
-                <Label>Relative Humidity (%)</Label>
-                <Input value={formData.relativeHumidity} onChange={(e) => updateField('relativeHumidity', e.target.value)} type="number" />
-              </div>
-            </div>
-          </div>
-
-          {/* ATS 1 Information - Enhanced */}
-          <div className="bg-red-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">ATS 1 Information</h3>
+          {/* ATS 1 Information - Clean Layout */}
+          <div className="bg-red-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">ATS 1 Information</h3>
             <div className="grid grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>ATS Manufacturer</Label>
@@ -354,6 +357,8 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 <Label>Voltage</Label>
                 <Input value={formData.ats1Voltage} onChange={(e) => updateField('ats1Voltage', e.target.value)} placeholder="e.g., 480, 240" />
               </div>
+            </div>
+            <div className="grid grid-cols-4 gap-4 mt-4">
               <div className="space-y-2">
                 <Label>Phase</Label>
                 <Select value={formData.ats1Phase} onValueChange={(v) => updateField('ats1Phase', v)}>
@@ -389,9 +394,9 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
             </div>
           </div>
 
-          {/* ATS 2 Information - New */}
-          <div className="bg-pink-50 p-4 rounded-lg space-y-4">
-            <h3 className="font-semibold text-lg">ATS 2 Information (If Applicable)</h3>
+          {/* ATS 2 Information - Clean Layout */}
+          <div className="bg-pink-50 p-4 rounded-lg">
+            <h3 className="font-semibold text-lg mb-4">ATS 2 Information (If Applicable)</h3>
             <div className="grid grid-cols-4 gap-4">
               <div className="space-y-2">
                 <Label>ATS Manufacturer</Label>
@@ -409,6 +414,8 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 <Label>Voltage</Label>
                 <Input value={formData.ats2Voltage} onChange={(e) => updateField('ats2Voltage', e.target.value)} placeholder="e.g., 480, 240" />
               </div>
+            </div>
+            <div className="grid grid-cols-4 gap-4 mt-4">
               <div className="space-y-2">
                 <Label>Phase</Label>
                 <Select value={formData.ats2Phase} onValueChange={(v) => updateField('ats2Phase', v)}>
@@ -448,6 +455,9 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
           <div className="flex justify-end gap-4 pt-4 border-t">
             <Button variant="outline" onClick={onClose}>
               Cancel
+            </Button>
+            <Button variant="secondary" onClick={handleSaveDraft}>
+              Save Draft
             </Button>
             <Button onClick={handleSubmit} disabled={saveSetupMutation.isPending || updateSetupMutation.isPending}>
               {saveSetupMutation.isPending || updateSetupMutation.isPending ? "Saving..." : "Save Setup Form"}
