@@ -46,3 +46,4 @@
 ## User Requested Changes
 
 - [x] Hide Saturdays and Sundays from calendar display (show only weekdays)
+- [x] Fix deployment - ensure data files are included in build
