@@ -91,3 +91,28 @@
 - [x] Add search functionality for units
 - [x] Add quick stats summary at top (units passed, need attention, not scheduled)
 - [x] Implement "View Report" modal for completed setup sheets and load bank reports
+
+## Unit Check-In Form Restructure
+
+- [x] Remove customer information fields (will be added in background)
+- [x] Add GS Unit# field to Technician & Service Information section
+- [x] Restructure Generator Specifications section:
+  - Change "Genset Location" to "Manufacturer"
+  - Change "Hours" to "Run Hours"
+  - Add "Engine Manufacturer" field
+  - Reorder fields: kW, Voltage, Phase
+- [x] Update Fuel Tank Information section:
+  - Fuel Tank Type (Base Tank / Stand Alone)
+  - Fuel Tank Manufacturer
+  - Fuel Tank Size in Gallons
+  - UL Listing
+- [x] Update ATS Information section:
+  - ATS Manufacturer
+  - Model
+  - ATS Rating in AMP
+  - Voltage
+  - Phase
+  - 3 Pole or 4 Pole
+  - NEMA Rating
+  - Exerciser Setting
+- [x] Add ATS 2 section with same fields as ATS 1
