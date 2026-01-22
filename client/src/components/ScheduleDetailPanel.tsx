@@ -21,6 +21,7 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
   const [technicianName, setTechnicianName] = useState(schedule?.technicianName || "");
   const [status, setStatus] = useState(schedule?.status || "scheduled");
   const [clientNotes, setClientNotes] = useState(schedule?.clientNotes || "");
+  const [techNotes, setTechNotes] = useState(schedule?.techNotes || "");
   
   const updateScheduleMutation = trpc.schedules.update.useMutation();
 
@@ -29,6 +30,7 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
       setTechnicianName(schedule.technicianName || "");
       setStatus(schedule.status || "scheduled");
       setClientNotes(schedule.clientNotes || "");
+      setTechNotes(schedule.techNotes || "");
     }
   }, [schedule]);
 
@@ -39,8 +41,9 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
       {
         id: schedule.id,
         technicianName: technicianName || undefined,
-        status: status as 'scheduled' | 'confirmed' | 'finished',
+        status: status as 'scheduled' | 'confirmed' | 'finished' | 'issues',
         clientNotes: clientNotes || undefined,
+        techNotes: techNotes || undefined,
       },
       {
         onSuccess: () => {
@@ -153,8 +156,47 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
                       <Badge className="bg-blue-500">Finished</Badge>
                     </div>
                   </SelectItem>
+                  <SelectItem value="issues">
+                    <div className="flex items-center gap-2">
+                      <Badge className="bg-red-500">Issues/Follow-up Required</Badge>
+                    </div>
+                  </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            {status === 'issues' && (
+              <div className="space-y-2">
+                <Label htmlFor="techNotes">Tech Notes (Issues/Problems)</Label>
+                <Textarea
+                  id="techNotes"
+                  value={techNotes}
+                  onChange={(e) => setTechNotes(e.target.value)}
+                  placeholder="Describe the issues or problems that require follow-up..."
+                  rows={4}
+                  className="resize-none border-red-300 focus:border-red-500"
+                />
+                <p className="text-xs text-red-600">
+                  Required when status is set to Issues/Follow-up Required
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Button
+                type="button"
+                className="w-full bg-green-600 hover:bg-green-700"
+                size="lg"
+                onClick={() => {
+                  // TODO: Open load bank test form
+                  toast.info('Opening load bank test form...');
+                }}
+              >
+                START Load Bank Test
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                Click to begin the load bank test procedure and fill out the test form
+              </p>
             </div>
 
             <div className="space-y-2">

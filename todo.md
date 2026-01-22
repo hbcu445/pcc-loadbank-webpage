@@ -67,3 +67,15 @@
 - [x] Implement schedule detail editor (click unit to edit notes, technician, status)
 - [x] Connect report form to scheduled units with pre-fill
 - [x] Add calendar export to Excel/PDF
+
+## Additional Features - Tech Workflow
+
+- [x] Add red "Issues/Follow-up Required" status option to schedule tiles
+- [x] Add tech notes field to schedule detail panel for issue explanations
+- [x] Add START button next to status in schedule detail panel
+- [ ] Create load bank test form that opens when START is clicked
+- [ ] Create unit check-in form based on workbook setup sheet
+- [ ] Implement auto-save for load bank test form
+- [ ] Implement auto-save for unit check-in form
+- [ ] Link forms to scheduled units for data persistence
+- [x] Add Generator Source asset number field to units table (format: "UNIT-91800")

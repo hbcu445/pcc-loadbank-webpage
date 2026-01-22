@@ -23,7 +23,8 @@ export type InsertUser = typeof users.$inferInsert;
  */
 export const units = mysqlTable("units", {
   id: int("id").autoincrement().primaryKey(),
-  unitNumber: varchar("unitNumber", { length: 50 }).notNull().unique(),
+  unitNumber: varchar("unitNumber", { length: 100 }).notNull(),
+  assetNumber: varchar("assetNumber", { length: 50 }), // Generator Source asset number (e.g., "UNIT-91800")
   location: text("location").notNull(),
   manufacturer: varchar("manufacturer", { length: 100 }),
   model: varchar("model", { length: 100 }),
@@ -50,8 +51,9 @@ export const schedules = mysqlTable("schedules", {
   scheduleDate: datetime("scheduleDate").notNull(), // The date of the scheduled test
   timeSlot: mysqlEnum("timeSlot", ["8am", "1pm"]).notNull(),
   technicianName: varchar("technicianName", { length: 255 }),
-  status: mysqlEnum("status", ["scheduled", "confirmed", "finished"]).default("scheduled").notNull(),
+  status: mysqlEnum("status", ["scheduled", "confirmed", "finished", "issues"]).default("scheduled").notNull(),
   clientNotes: text("clientNotes"), // Parking, security, ATS location, keys, contacts, foot traffic
+  techNotes: text("techNotes"), // Technical notes for issues/problems requiring follow-up
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });

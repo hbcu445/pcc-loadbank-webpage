@@ -233,8 +233,9 @@ export const appRouter = router({
         scheduleDate: z.string().optional(),
         timeSlot: z.enum(['8am', '1pm']).optional(),
         technicianName: z.string().optional(),
-        status: z.enum(['scheduled', 'confirmed', 'finished']).optional(),
+        status: z.enum(['scheduled', 'confirmed', 'finished', 'issues']).optional(),
         clientNotes: z.string().optional(),
+        techNotes: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
         const { id, scheduleDate, ...updates } = input;

@@ -40,6 +40,8 @@ function ScheduleCard({ schedule, unit, onRemove, onClick }: any) {
         return 'bg-green-500';
       case 'finished':
         return 'bg-blue-500';
+      case 'issues':
+        return 'bg-red-500';
       default:
         return 'bg-yellow-500';
     }
