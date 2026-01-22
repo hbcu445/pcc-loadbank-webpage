@@ -18,7 +18,7 @@ interface UnitSetupFormProps {
 export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitNumber }: UnitSetupFormProps) {
   const [formData, setFormData] = useState({
     // Identification (3 fields only)
-    customerUnitNumber: "",
+    customerUnitNumber: unitNumber, // Pre-filled with EG number
     gsUnitNumber: "",
     serviceOrder: "",
     
@@ -337,10 +337,10 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
             </div>
           </div>
 
-          {/* ATS 1 Information - Clean Layout */}
+          {/* ATS 1 Information - Clean 2-Column Layout */}
           <div className="bg-red-50 p-4 rounded-lg">
             <h3 className="font-semibold text-lg mb-4">ATS 1 Information</h3>
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>ATS Manufacturer</Label>
                 <Input value={formData.ats1Manufacturer} onChange={(e) => updateField('ats1Manufacturer', e.target.value)} />
@@ -357,8 +357,6 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 <Label>Voltage</Label>
                 <Input value={formData.ats1Voltage} onChange={(e) => updateField('ats1Voltage', e.target.value)} placeholder="e.g., 480, 240" />
               </div>
-            </div>
-            <div className="grid grid-cols-4 gap-4 mt-4">
               <div className="space-y-2">
                 <Label>Phase</Label>
                 <Select value={formData.ats1Phase} onValueChange={(v) => updateField('ats1Phase', v)}>
@@ -394,10 +392,10 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
             </div>
           </div>
 
-          {/* ATS 2 Information - Clean Layout */}
+          {/* ATS 2 Information - Clean 2-Column Layout */}
           <div className="bg-pink-50 p-4 rounded-lg">
             <h3 className="font-semibold text-lg mb-4">ATS 2 Information (If Applicable)</h3>
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>ATS Manufacturer</Label>
                 <Input value={formData.ats2Manufacturer} onChange={(e) => updateField('ats2Manufacturer', e.target.value)} />
@@ -414,8 +412,6 @@ export default function UnitSetupForm({ open, onClose, scheduleId, unitId, unitN
                 <Label>Voltage</Label>
                 <Input value={formData.ats2Voltage} onChange={(e) => updateField('ats2Voltage', e.target.value)} placeholder="e.g., 480, 240" />
               </div>
-            </div>
-            <div className="grid grid-cols-4 gap-4 mt-4">
               <div className="space-y-2">
                 <Label>Phase</Label>
                 <Select value={formData.ats2Phase} onValueChange={(v) => updateField('ats2Phase', v)}>

@@ -20,6 +20,7 @@ import {
   createReportUpload,
   deleteReportUpload
 } from "./db";
+import { sendReportEmail } from "./emailService";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -409,6 +410,45 @@ export const appRouter = router({
         const { id, ...updates } = input;
         await updateReport(id, updates);
         return { success: true };
+      }),
+    
+    sendEmail: publicProcedure
+      .input(z.object({
+        unitNumber: z.string(),
+        manufacturer: z.string().optional(),
+        model: z.string().optional(),
+        kwRating: z.string().optional(),
+        technicianName: z.string(),
+        testDate: z.string(),
+        testResult: z.enum(['passed', 'failed']),
+        techNotes: z.string().optional(),
+        observations: z.string().optional(),
+        noLoadVoltage: z.string().optional(),
+        noLoadFrequency: z.string().optional(),
+        load25Voltage: z.string().optional(),
+        load25Frequency: z.string().optional(),
+        load25Amps: z.string().optional(),
+        load50Voltage: z.string().optional(),
+        load50Frequency: z.string().optional(),
+        load50Amps: z.string().optional(),
+        load75Voltage: z.string().optional(),
+        load75Frequency: z.string().optional(),
+        load75Amps: z.string().optional(),
+        load100Voltage: z.string().optional(),
+        load100Frequency: z.string().optional(),
+        load100Amps: z.string().optional(),
+        ambientTemperature: z.string().optional(),
+        humidity: z.string().optional(),
+        weather: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        try {
+          const success = await sendReportEmail(input);
+          return { success, message: success ? 'Email sent successfully' : 'Failed to send email' };
+        } catch (error) {
+          console.error('[Reports Router] Email send error:', error);
+          return { success: false, message: 'Error sending email' };
+        }
       }),
   }),
 

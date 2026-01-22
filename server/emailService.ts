@@ -1,7 +1,7 @@
 import nodemailer from 'nodemailer';
+import { generateLoadBankReportPDF } from './pdfService';
 
-// Email configuration - using a simple SMTP setup
-// In production, this would use proper SMTP credentials
+// Email configuration - using SMTP setup
 const transporter = nodemailer.createTransport({
   host: 'smtp.gmail.com',
   port: 587,
@@ -13,27 +13,51 @@ const transporter = nodemailer.createTransport({
 });
 
 export interface SendReportEmailParams {
-  siteIdentifier: string;
+  unitNumber: string;
+  manufacturer?: string;
+  model?: string;
+  kwRating?: string;
   technicianName: string;
   testDate: string;
   testResult: 'passed' | 'failed';
   techNotes?: string;
   observations?: string;
-  pdfUrl?: string;
+  // Load test data
+  noLoadVoltage?: string;
+  noLoadFrequency?: string;
+  load25Voltage?: string;
+  load25Frequency?: string;
+  load25Amps?: string;
+  load50Voltage?: string;
+  load50Frequency?: string;
+  load50Amps?: string;
+  load75Voltage?: string;
+  load75Frequency?: string;
+  load75Amps?: string;
+  load100Voltage?: string;
+  load100Frequency?: string;
+  load100Amps?: string;
+  // Environmental
+  ambientTemperature?: string;
+  humidity?: string;
+  weather?: string;
 }
 
 export async function sendReportEmail(params: SendReportEmailParams): Promise<boolean> {
   const {
-    siteIdentifier,
+    unitNumber,
     technicianName,
     testDate,
     testResult,
     techNotes,
     observations,
-    pdfUrl
   } = params;
 
-  const subject = `PCC Load Bank Report Site ${siteIdentifier}`;
+  // Generate PDF with all report data
+  const pdfBuffer = generateLoadBankReportPDF(params);
+  
+  // Format subject line as specified
+  const subject = `PCC Load Bank Report Site ${unitNumber}`;
   
   const htmlContent = `
     <!DOCTYPE html>
@@ -54,14 +78,14 @@ export async function sendReportEmail(params: SendReportEmailParams): Promise<bo
     <body>
       <div class="header">
         <h1>PCC Load Bank Test Report</h1>
-        <p>Pensacola Christian College</p>
+        <p>Pensacola Christian College • 250 Brent Lane, Pensacola, FL</p>
       </div>
       
       <div class="content">
         <h2>Test Summary</h2>
         
         <div class="info-row">
-          <span class="label">Site Identifier:</span> ${siteIdentifier}
+          <span class="label">Unit Number:</span> ${unitNumber}
         </div>
         
         <div class="info-row">
@@ -80,28 +104,26 @@ export async function sendReportEmail(params: SendReportEmailParams): Promise<bo
         ${techNotes ? `
           <div class="info-row">
             <span class="label">Technician Notes:</span>
-            <p>${techNotes}</p>
+            <p>${techNotes.replace(/\n/g, '<br>')}</p>
           </div>
         ` : ''}
         
         ${observations ? `
           <div class="info-row">
             <span class="label">Observations:</span>
-            <p>${observations}</p>
+            <p>${observations.replace(/\n/g, '<br>')}</p>
           </div>
         ` : ''}
         
-        ${pdfUrl ? `
-          <div class="info-row">
-            <p><a href="${pdfUrl}" style="color: #003D6B; text-decoration: none; font-weight: bold;">Download Full Report (PDF)</a></p>
-          </div>
-        ` : ''}
+        <div class="info-row" style="margin-top: 20px;">
+          <p><strong>Please see the attached PDF for complete test details and load test results.</strong></p>
+        </div>
       </div>
       
       <div class="footer">
         <p><strong>Generator Source</strong> • Sales • Rentals • Service</p>
         <p>Professional Load Bank Testing Services</p>
-        <p style="font-size: 10px; margin-top: 10px;">This is an automated report from the PCC Load Bank Scheduler</p>
+        <p style="font-size: 10px; margin-top: 10px;">Created with DaVinci.AI</p>
       </div>
     </body>
     </html>
@@ -109,20 +131,28 @@ export async function sendReportEmail(params: SendReportEmailParams): Promise<bo
 
   try {
     // In development/demo mode, just log the email
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('[Email Service] Would send email to oliver@generatorsource.com');
+    if (!process.env.SMTP_USER || process.env.SMTP_USER === 'noreply@generatorsource.com') {
+      console.log('[Email Service] Demo mode - Would send email to oliver@generatorsource.com');
       console.log('[Email Service] Subject:', subject);
-      console.log('[Email Service] Content:', htmlContent.substring(0, 200) + '...');
+      console.log('[Email Service] PDF size:', pdfBuffer.length, 'bytes');
       return true;
     }
 
     await transporter.sendMail({
-      from: '"PCC Load Bank Scheduler" <noreply@generatorsource.com>',
+      from: '"PCC Load Bank Scheduler" <' + process.env.SMTP_USER + '>',
       to: 'oliver@generatorsource.com',
       subject,
       html: htmlContent,
+      attachments: [
+        {
+          filename: `PCC_LoadBank_Report_Unit_${unitNumber}_${testDate.replace(/\//g, '-')}.pdf`,
+          content: Buffer.from(pdfBuffer),
+          contentType: 'application/pdf',
+        },
+      ],
     });
 
+    console.log('[Email Service] Successfully sent email to oliver@generatorsource.com');
     return true;
   } catch (error) {
     console.error('[Email Service] Failed to send email:', error);

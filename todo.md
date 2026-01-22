@@ -135,3 +135,55 @@
 - [x] Add Environmental Conditions to Load Bank Report Form
 - [x] Reorganize ATS1 and ATS2 blocks (neat, clean, no overlapping fields)
 - [x] Add "Save Draft" button alongside Cancel and Save Setup Form
+
+## PDF Generation & Email Automation
+
+- [x] Install PDF generation library (jsPDF or similar)
+- [x] Create PDF generation service for Load Bank Test reports
+- [x] Include Generator Source and PCC branding in PDF reports
+- [x] Format PDF with all test data, unit info, and tech notes
+- [ ] Add "Generate & Email PDF" button to completed Load Bank Test forms
+- [x] Implement email automation to oliver@generatorsource.com
+- [x] Format email subject line as "PCC Load Bank Report Site [Unit Number]"
+- [x] Attach PDF report to email
+- [x] Include tech notes summary in email body
+- [ ] Set up SMTP configuration with environment variables (SMTP_USER, SMTP_PASS)
+- [ ] Update email service to use actual SMTP credentials
+- [ ] Test email delivery with real SMTP server
+
+## Reports History Dashboard
+
+- [ ] Create new "Reports" tab in main navigation
+- [ ] Build reports history table displaying all completed tests
+- [ ] Add columns: Date, Unit Number, Technician, Test Result, Status
+- [ ] Implement search functionality for reports
+- [ ] Add date range filter
+- [ ] Add technician filter dropdown
+- [ ] Add unit filter dropdown
+- [ ] Add test result filter (Passed/Failed)
+- [ ] Add "View Report" button to open completed reports
+- [ ] Add "Download PDF" button for each report
+- [ ] Display report statistics (total tests, pass rate, etc.)
+- [ ] Sort reports by date (newest first)
+
+## Form Fixes and Updates (New)
+
+- [x] Pre-fill Customer Unit# field with EG number from unit data
+- [x] Fix ATS 1 Information section layout to prevent overlapping fields
+- [x] Fix ATS 2 Information section layout to prevent overlapping fields
+- [ ] Update Load Bank Test form with missing fields
+- [ ] Verify all form fields are properly aligned and visible
+
+## Load Bank Report Enhancements
+
+- [x] Change "Fuel Type" field to "Voltage" in schedule details panel
+- [x] Add setup info section at top of Load Bank Report (pull from Unit Check-In sheet)
+- [x] Add "Amperage @ 1.0PF" field to Load Bank Report
+- [x] Create detailed load step table with all required columns for each load step
+- [x] Add Time field with auto-fill current time (24-hour HH:MM format) when clicked
+- [x] Add Coolant Temp, Oil Press, Amb Temp columns
+- [x] Add Phase/Neutral, Phase/Phase voltage columns
+- [x] Add Phase A, Phase B, Phase C current columns
+- [x] Add Freq Hz, kW Applied, % of Capacity columns
+- [x] Add Comments column for each load step
+- [x] Ensure all load steps (0%, 25%, 50%, 75%, 100%) have complete data entry rows

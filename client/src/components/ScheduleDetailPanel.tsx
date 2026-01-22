@@ -106,8 +106,8 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
                 <span className="ml-2">{unit.manufacturer} {unit.model}</span>
               </div>
               <div>
-                <span className="text-muted-foreground">Fuel Type:</span>
-                <span className="ml-2">{unit.fuelType}</span>
+                <span className="text-muted-foreground">Voltage:</span>
+                <span className="ml-2">{unit.voltage}</span>
               </div>
             </div>
           </div>
