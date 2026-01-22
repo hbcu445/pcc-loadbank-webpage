@@ -43,12 +43,23 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
     technicianName: "",
     testResult: "passed" as "passed" | "failed",
     
+    // Customer Information
+    site: unit?.location || "",
+    generator: unit?.unitNumber || unitNumber,
+    contact: "Louis Slaughter 850-982-3349",
+    startHours: "",
+    endHours: "",
+    
     // Setup info (pulled from unit data)
     manufacturer: unit?.manufacturer || "",
     model: unit?.model || "",
+    serialNumber: unit?.serialNumber || "",
+    specNumber: "",
+    engine: "",
     kwRating: unit?.kw?.toString() || "",
     voltage: unit?.voltage || "",
-    amperageAt1PF: "", // New field
+    phase: "",
+    amperageAt1PF: "",
     
     // Load step data for each load level
     noLoad: {
@@ -66,7 +77,7 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       percentCapacity: "0",
       comments: "",
     } as LoadStepData,
-    load25: {
+    load20: {
       time: "",
       coolantTemp: "",
       oilPress: "",
@@ -78,10 +89,10 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       phaseC: "",
       freqHz: "",
       kwApplied: "",
-      percentCapacity: "25",
+      percentCapacity: "20",
       comments: "",
     } as LoadStepData,
-    load50: {
+    load40: {
       time: "",
       coolantTemp: "",
       oilPress: "",
@@ -93,10 +104,10 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       phaseC: "",
       freqHz: "",
       kwApplied: "",
-      percentCapacity: "50",
+      percentCapacity: "40",
       comments: "",
     } as LoadStepData,
-    load75: {
+    load60: {
       time: "",
       coolantTemp: "",
       oilPress: "",
@@ -108,10 +119,10 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       phaseC: "",
       freqHz: "",
       kwApplied: "",
-      percentCapacity: "75",
+      percentCapacity: "60",
       comments: "",
     } as LoadStepData,
-    load100: {
+    load80: {
       time: "",
       coolantTemp: "",
       oilPress: "",
@@ -123,7 +134,7 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       phaseC: "",
       freqHz: "",
       kwApplied: "",
-      percentCapacity: "100",
+      percentCapacity: "80",
       comments: "",
     } as LoadStepData,
     
@@ -162,18 +173,18 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       // Store load step data as JSON strings in existing fields
       noLoadVoltage: formData.noLoad.phasePhase,
       noLoadFrequency: formData.noLoad.freqHz,
-      load25Voltage: formData.load25.phasePhase,
-      load25Frequency: formData.load25.freqHz,
-      load25Amps: formData.load25.phaseA,
-      load50Voltage: formData.load50.phasePhase,
-      load50Frequency: formData.load50.freqHz,
-      load50Amps: formData.load50.phaseA,
-      load75Voltage: formData.load75.phasePhase,
-      load75Frequency: formData.load75.freqHz,
-      load75Amps: formData.load75.phaseA,
-      load100Voltage: formData.load100.phasePhase,
-      load100Frequency: formData.load100.freqHz,
-      load100Amps: formData.load100.phaseA,
+      load20Voltage: formData.load20.phasePhase,
+      load20Frequency: formData.load20.freqHz,
+      load20Amps: formData.load20.phaseA,
+      load40Voltage: formData.load40.phasePhase,
+      load40Frequency: formData.load40.freqHz,
+      load40Amps: formData.load40.phaseA,
+      load60Voltage: formData.load60.phasePhase,
+      load60Frequency: formData.load60.freqHz,
+      load60Amps: formData.load60.phaseA,
+      load80Voltage: formData.load80.phasePhase,
+      load80Frequency: formData.load80.freqHz,
+      load80Amps: formData.load80.phaseA,
       observations: formData.observations,
       techNotes: formData.techNotes,
     };
@@ -206,18 +217,18 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
       testResult: formData.testResult,
       noLoadVoltage: formData.noLoad.phasePhase,
       noLoadFrequency: formData.noLoad.freqHz,
-      load25Voltage: formData.load25.phasePhase,
-      load25Frequency: formData.load25.freqHz,
-      load25Amps: formData.load25.phaseA,
-      load50Voltage: formData.load50.phasePhase,
-      load50Frequency: formData.load50.freqHz,
-      load50Amps: formData.load50.phaseA,
-      load75Voltage: formData.load75.phasePhase,
-      load75Frequency: formData.load75.freqHz,
-      load75Amps: formData.load75.phaseA,
-      load100Voltage: formData.load100.phasePhase,
-      load100Frequency: formData.load100.freqHz,
-      load100Amps: formData.load100.phaseA,
+      load20Voltage: formData.load20.phasePhase,
+      load20Frequency: formData.load20.freqHz,
+      load20Amps: formData.load20.phaseA,
+      load40Voltage: formData.load40.phasePhase,
+      load40Frequency: formData.load40.freqHz,
+      load40Amps: formData.load40.phaseA,
+      load60Voltage: formData.load60.phasePhase,
+      load60Frequency: formData.load60.freqHz,
+      load60Amps: formData.load60.phaseA,
+      load80Voltage: formData.load80.phasePhase,
+      load80Frequency: formData.load80.freqHz,
+      load80Amps: formData.load80.phaseA,
       observations: formData.observations,
       techNotes: formData.techNotes,
     };
@@ -246,7 +257,7 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const updateLoadStep = (step: 'noLoad' | 'load25' | 'load50' | 'load75' | 'load100', field: keyof LoadStepData, value: string) => {
+  const updateLoadStep = (step: 'noLoad' | 'load20' | 'load40' | 'load60' | 'load80', field: keyof LoadStepData, value: string) => {
     setFormData(prev => ({
       ...prev,
       [step]: {
@@ -256,7 +267,7 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
     }));
   };
 
-  const fillCurrentTime = (step: 'noLoad' | 'load25' | 'load50' | 'load75' | 'load100') => {
+  const fillCurrentTime = (step: 'noLoad' | 'load20' | 'load40' | 'load60' | 'load80') => {
     const now = new Date();
     const hours = now.getHours().toString().padStart(2, '0');
     const minutes = now.getMinutes().toString().padStart(2, '0');
@@ -266,7 +277,7 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-[95vw] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-[98vw] w-[98vw] max-h-[98vh] h-[98vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-2xl">Load Bank Test Report - Unit {unitNumber}</DialogTitle>
           <p className="text-sm text-muted-foreground">Form auto-saves every 30 seconds • Power Factor 1.0</p>
@@ -387,100 +398,100 @@ export default function LoadBankTestForm({ open, onClose, scheduleId, unitId, un
                   <tr className="border-b hover:bg-gray-50">
                     <td className="p-1 border-r">
                       <Input
-                        value={formData.load25.time}
-                        onChange={(e) => updateLoadStep('load25', 'time', e.target.value)}
-                        onClick={() => fillCurrentTime('load25')}
+                        value={formData.load20.time}
+                        onChange={(e) => updateLoadStep('load20', 'time', e.target.value)}
+                        onClick={() => fillCurrentTime('load20')}
                         placeholder="HH:MM"
                         className="h-8 text-xs"
                       />
                     </td>
-                    <td className="p-1 border-r"><Input value={formData.load25.coolantTemp} onChange={(e) => updateLoadStep('load25', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load25.oilPress} onChange={(e) => updateLoadStep('load25', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load25.ambTemp} onChange={(e) => updateLoadStep('load25', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load25.phaseNeutral} onChange={(e) => updateLoadStep('load25', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load25.phasePhase} onChange={(e) => updateLoadStep('load25', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load25.phaseA} onChange={(e) => updateLoadStep('load25', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load25.phaseB} onChange={(e) => updateLoadStep('load25', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load25.phaseC} onChange={(e) => updateLoadStep('load25', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load25.freqHz} onChange={(e) => updateLoadStep('load25', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load25.kwApplied} onChange={(e) => updateLoadStep('load25', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load25.percentCapacity} onChange={(e) => updateLoadStep('load25', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1"><Input value={formData.load25.comments} onChange={(e) => updateLoadStep('load25', 'comments', e.target.value)} className="h-8 text-xs" placeholder="25% load" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.coolantTemp} onChange={(e) => updateLoadStep('load20', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.oilPress} onChange={(e) => updateLoadStep('load20', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.ambTemp} onChange={(e) => updateLoadStep('load20', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load20.phaseNeutral} onChange={(e) => updateLoadStep('load20', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load20.phasePhase} onChange={(e) => updateLoadStep('load20', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load20.phaseA} onChange={(e) => updateLoadStep('load20', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load20.phaseB} onChange={(e) => updateLoadStep('load20', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load20.phaseC} onChange={(e) => updateLoadStep('load20', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.freqHz} onChange={(e) => updateLoadStep('load20', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.kwApplied} onChange={(e) => updateLoadStep('load20', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load20.percentCapacity} onChange={(e) => updateLoadStep('load20', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1"><Input value={formData.load20.comments} onChange={(e) => updateLoadStep('load20', 'comments', e.target.value)} className="h-8 text-xs" placeholder="25% load" /></td>
                   </tr>
 
                   {/* 50% Load Row */}
                   <tr className="border-b hover:bg-gray-50">
                     <td className="p-1 border-r">
                       <Input
-                        value={formData.load50.time}
-                        onChange={(e) => updateLoadStep('load50', 'time', e.target.value)}
-                        onClick={() => fillCurrentTime('load50')}
+                        value={formData.load40.time}
+                        onChange={(e) => updateLoadStep('load40', 'time', e.target.value)}
+                        onClick={() => fillCurrentTime('load40')}
                         placeholder="HH:MM"
                         className="h-8 text-xs"
                       />
                     </td>
-                    <td className="p-1 border-r"><Input value={formData.load50.coolantTemp} onChange={(e) => updateLoadStep('load50', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load50.oilPress} onChange={(e) => updateLoadStep('load50', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load50.ambTemp} onChange={(e) => updateLoadStep('load50', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load50.phaseNeutral} onChange={(e) => updateLoadStep('load50', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load50.phasePhase} onChange={(e) => updateLoadStep('load50', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load50.phaseA} onChange={(e) => updateLoadStep('load50', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load50.phaseB} onChange={(e) => updateLoadStep('load50', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load50.phaseC} onChange={(e) => updateLoadStep('load50', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load50.freqHz} onChange={(e) => updateLoadStep('load50', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load50.kwApplied} onChange={(e) => updateLoadStep('load50', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load50.percentCapacity} onChange={(e) => updateLoadStep('load50', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1"><Input value={formData.load50.comments} onChange={(e) => updateLoadStep('load50', 'comments', e.target.value)} className="h-8 text-xs" placeholder="50% load" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.coolantTemp} onChange={(e) => updateLoadStep('load40', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.oilPress} onChange={(e) => updateLoadStep('load40', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.ambTemp} onChange={(e) => updateLoadStep('load40', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load40.phaseNeutral} onChange={(e) => updateLoadStep('load40', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load40.phasePhase} onChange={(e) => updateLoadStep('load40', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load40.phaseA} onChange={(e) => updateLoadStep('load40', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load40.phaseB} onChange={(e) => updateLoadStep('load40', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load40.phaseC} onChange={(e) => updateLoadStep('load40', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.freqHz} onChange={(e) => updateLoadStep('load40', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.kwApplied} onChange={(e) => updateLoadStep('load40', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load40.percentCapacity} onChange={(e) => updateLoadStep('load40', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1"><Input value={formData.load40.comments} onChange={(e) => updateLoadStep('load40', 'comments', e.target.value)} className="h-8 text-xs" placeholder="50% load" /></td>
                   </tr>
 
                   {/* 75% Load Row */}
                   <tr className="border-b hover:bg-gray-50">
                     <td className="p-1 border-r">
                       <Input
-                        value={formData.load75.time}
-                        onChange={(e) => updateLoadStep('load75', 'time', e.target.value)}
-                        onClick={() => fillCurrentTime('load75')}
+                        value={formData.load60.time}
+                        onChange={(e) => updateLoadStep('load60', 'time', e.target.value)}
+                        onClick={() => fillCurrentTime('load60')}
                         placeholder="HH:MM"
                         className="h-8 text-xs"
                       />
                     </td>
-                    <td className="p-1 border-r"><Input value={formData.load75.coolantTemp} onChange={(e) => updateLoadStep('load75', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load75.oilPress} onChange={(e) => updateLoadStep('load75', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load75.ambTemp} onChange={(e) => updateLoadStep('load75', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load75.phaseNeutral} onChange={(e) => updateLoadStep('load75', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load75.phasePhase} onChange={(e) => updateLoadStep('load75', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load75.phaseA} onChange={(e) => updateLoadStep('load75', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load75.phaseB} onChange={(e) => updateLoadStep('load75', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load75.phaseC} onChange={(e) => updateLoadStep('load75', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load75.freqHz} onChange={(e) => updateLoadStep('load75', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load75.kwApplied} onChange={(e) => updateLoadStep('load75', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load75.percentCapacity} onChange={(e) => updateLoadStep('load75', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1"><Input value={formData.load75.comments} onChange={(e) => updateLoadStep('load75', 'comments', e.target.value)} className="h-8 text-xs" placeholder="75% load" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.coolantTemp} onChange={(e) => updateLoadStep('load60', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.oilPress} onChange={(e) => updateLoadStep('load60', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.ambTemp} onChange={(e) => updateLoadStep('load60', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load60.phaseNeutral} onChange={(e) => updateLoadStep('load60', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load60.phasePhase} onChange={(e) => updateLoadStep('load60', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load60.phaseA} onChange={(e) => updateLoadStep('load60', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load60.phaseB} onChange={(e) => updateLoadStep('load60', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load60.phaseC} onChange={(e) => updateLoadStep('load60', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.freqHz} onChange={(e) => updateLoadStep('load60', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.kwApplied} onChange={(e) => updateLoadStep('load60', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load60.percentCapacity} onChange={(e) => updateLoadStep('load60', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1"><Input value={formData.load60.comments} onChange={(e) => updateLoadStep('load60', 'comments', e.target.value)} className="h-8 text-xs" placeholder="75% load" /></td>
                   </tr>
 
                   {/* 100% Load Row */}
                   <tr className="border-b hover:bg-gray-50">
                     <td className="p-1 border-r">
                       <Input
-                        value={formData.load100.time}
-                        onChange={(e) => updateLoadStep('load100', 'time', e.target.value)}
-                        onClick={() => fillCurrentTime('load100')}
+                        value={formData.load80.time}
+                        onChange={(e) => updateLoadStep('load80', 'time', e.target.value)}
+                        onClick={() => fillCurrentTime('load80')}
                         placeholder="HH:MM"
                         className="h-8 text-xs"
                       />
                     </td>
-                    <td className="p-1 border-r"><Input value={formData.load100.coolantTemp} onChange={(e) => updateLoadStep('load100', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load100.oilPress} onChange={(e) => updateLoadStep('load100', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load100.ambTemp} onChange={(e) => updateLoadStep('load100', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load100.phaseNeutral} onChange={(e) => updateLoadStep('load100', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load100.phasePhase} onChange={(e) => updateLoadStep('load100', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load100.phaseA} onChange={(e) => updateLoadStep('load100', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load100.phaseB} onChange={(e) => updateLoadStep('load100', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load100.phaseC} onChange={(e) => updateLoadStep('load100', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load100.freqHz} onChange={(e) => updateLoadStep('load100', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load100.kwApplied} onChange={(e) => updateLoadStep('load100', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1 border-r"><Input value={formData.load100.percentCapacity} onChange={(e) => updateLoadStep('load100', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
-                    <td className="p-1"><Input value={formData.load100.comments} onChange={(e) => updateLoadStep('load100', 'comments', e.target.value)} className="h-8 text-xs" placeholder="100% load" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.coolantTemp} onChange={(e) => updateLoadStep('load80', 'coolantTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.oilPress} onChange={(e) => updateLoadStep('load80', 'oilPress', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.ambTemp} onChange={(e) => updateLoadStep('load80', 'ambTemp', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load80.phaseNeutral} onChange={(e) => updateLoadStep('load80', 'phaseNeutral', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-blue-50"><Input value={formData.load80.phasePhase} onChange={(e) => updateLoadStep('load80', 'phasePhase', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load80.phaseA} onChange={(e) => updateLoadStep('load80', 'phaseA', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load80.phaseB} onChange={(e) => updateLoadStep('load80', 'phaseB', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r bg-yellow-50"><Input value={formData.load80.phaseC} onChange={(e) => updateLoadStep('load80', 'phaseC', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.freqHz} onChange={(e) => updateLoadStep('load80', 'freqHz', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.kwApplied} onChange={(e) => updateLoadStep('load80', 'kwApplied', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1 border-r"><Input value={formData.load80.percentCapacity} onChange={(e) => updateLoadStep('load80', 'percentCapacity', e.target.value)} className="h-8 text-xs" /></td>
+                    <td className="p-1"><Input value={formData.load80.comments} onChange={(e) => updateLoadStep('load80', 'comments', e.target.value)} className="h-8 text-xs" placeholder="100% load" /></td>
                   </tr>
                 </tbody>
               </table>

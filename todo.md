@@ -187,3 +187,41 @@
 - [x] Add Freq Hz, kW Applied, % of Capacity columns
 - [x] Add Comments column for each load step
 - [x] Ensure all load steps (0%, 25%, 50%, 75%, 100%) have complete data entry rows
+
+## Load Bank Report Header Layout
+
+- [ ] Add Generator Source logo to left side of header
+- [ ] Add PCC logo to right side of header with "Exclusively prepared for:" text
+- [ ] Add "Load Bank Test Form" title in header
+- [ ] Add Customer Information section with Site, Generator, Contact fields
+- [ ] Add Start Hours and End Hours fields
+- [ ] Add Model #, Serial #, Spec. # fields
+- [ ] Add Engine and Date fields
+- [ ] Reorganize Rated Voltage, KW Rating, Amperage @ 1.0 pf, Phase fields to match layout
+
+## Load Test Checkpoint Changes
+
+- [x] Change load test checkpoints from 0%, 25%, 50%, 75%, 100% to 0%, 20%, 40%, 60%, 80%
+- [x] Update all load step rows in the table
+- [x] Update percent capacity fields accordingly
+
+## UI Improvements
+
+- [x] Make Load Bank Test Form dialog full-screen to utilize entire display
+
+## Admin Reports Page
+
+- [x] Create AdminReports.tsx page component
+- [x] Add reports listing with unit information
+- [x] Implement filter by date range, unit, status
+- [x] Add search functionality (unit number, location, technician)
+- [x] Add sort options (date, unit, status)
+- [x] Display report statistics (total tests, pass/fail ratio, monthly stats)
+- [x] Add "View Report" button to open report in modal
+- [x] Add "Download PDF" button for individual reports
+- [x] Implement PDF generation with proper formatting
+- [x] Add "Download All" button for batch download as ZIP
+- [x] Add quick filter buttons (Recent, Failed, Pending Review)
+- [x] Add visual status badges (Pass/Fail indicators)
+- [x] Add "Reports" link to admin sidebar navigation
+- [x] Secure page with admin-only access check

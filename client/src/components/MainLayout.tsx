@@ -1,7 +1,7 @@
 import { ReactNode, useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "./ui/button";
-import { LogOut, Calendar, ListChecks, FileText, Upload } from "lucide-react";
+import { LogOut, Calendar, ListChecks, FileText, Upload, Shield } from "lucide-react";
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -124,6 +124,14 @@ export default function MainLayout({ children, currentView, onViewChange }: Main
             >
               <Upload className="h-4 w-4" />
               Uploads
+            </Button>
+            <Button
+              variant={currentView === "admin-reports" ? "default" : "ghost"}
+              onClick={() => onViewChange("admin-reports")}
+              className="gap-2"
+            >
+              <Shield className="h-4 w-4" />
+              Admin Reports
             </Button>
           </div>
         </div>

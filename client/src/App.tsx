@@ -10,6 +10,7 @@ import CalendarView from "./pages/CalendarView";
 import UnitsView from "./pages/UnitsView";
 import ReportsView from "./pages/ReportsView";
 import UploadsView from "./pages/UploadsView";
+import AdminReports from "./pages/AdminReports";
 import { Loader2 } from "lucide-react";
 
 function AppContent() {
@@ -42,6 +43,7 @@ function AppContent() {
       {currentView === "units" && <UnitsView />}
       {currentView === "reports" && <ReportsView />}
       {currentView === "uploads" && <UploadsView />}
+      {currentView === "admin-reports" && <AdminReports />}
     </MainLayout>
   );
 }
