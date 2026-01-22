@@ -8,6 +8,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import LoadBankTestForm from "./LoadBankTestForm";
+import UnitSetupForm from "./UnitSetupForm";
 
 interface ScheduleDetailPanelProps {
   schedule: any;
@@ -22,6 +24,8 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
   const [status, setStatus] = useState(schedule?.status || "scheduled");
   const [clientNotes, setClientNotes] = useState(schedule?.clientNotes || "");
   const [techNotes, setTechNotes] = useState(schedule?.techNotes || "");
+  const [showLoadBankForm, setShowLoadBankForm] = useState(false);
+  const [showSetupForm, setShowSetupForm] = useState(false);
   
   const updateScheduleMutation = trpc.schedules.update.useMutation();
 
@@ -69,6 +73,7 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
   });
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -183,20 +188,38 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
             )}
 
             <div className="space-y-2">
-              <Button
-                type="button"
-                className="w-full bg-green-600 hover:bg-green-700"
-                size="lg"
-                onClick={() => {
-                  // TODO: Open load bank test form
-                  toast.info('Opening load bank test form...');
-                }}
-              >
-                START Load Bank Test
-              </Button>
-              <p className="text-xs text-muted-foreground text-center">
-                Click to begin the load bank test procedure and fill out the test form
-              </p>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    className="w-full bg-blue-600 hover:bg-blue-700"
+                    size="lg"
+                    onClick={() => {
+                      setShowSetupForm(true);
+                    }}
+                  >
+                    Unit Check-In
+                  </Button>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Setup sheet & unit info
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Button
+                    type="button"
+                    className="w-full bg-green-600 hover:bg-green-700"
+                    size="lg"
+                    onClick={() => {
+                      setShowLoadBankForm(true);
+                    }}
+                  >
+                    START Load Bank Test
+                  </Button>
+                  <p className="text-xs text-muted-foreground text-center">
+                    Load bank test form
+                  </p>
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -226,5 +249,26 @@ export default function ScheduleDetailPanel({ schedule, unit, open, onClose, onU
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    
+    {showLoadBankForm && schedule && unit && (
+      <LoadBankTestForm
+        open={showLoadBankForm}
+        onClose={() => setShowLoadBankForm(false)}
+        scheduleId={schedule.id}
+        unitId={unit.id}
+        unitNumber={unit.unitNumber}
+      />
+    )}
+    
+    {showSetupForm && schedule && unit && (
+      <UnitSetupForm
+        open={showSetupForm}
+        onClose={() => setShowSetupForm(false)}
+        scheduleId={schedule.id}
+        unitId={unit.id}
+        unitNumber={unit.unitNumber}
+      />
+    )}
+    </>
   );
 }

@@ -255,6 +255,102 @@ export const appRouter = router({
       }),
   }),
 
+  // Setup Forms management
+  setupForms: router({ list: publicProcedure.query(async () => {
+      // TODO: implement getAllSetupForms
+      return [];
+    }),
+    
+    create: publicProcedure
+      .input(z.object({
+        scheduleId: z.number(),
+        unitId: z.number(),
+        techName: z.string().optional(),
+        serviceDate: z.string().optional(),
+        timeIn: z.string().optional(),
+        timeOut: z.string().optional(),
+        serviceOrder: z.string().optional(),
+        customerName: z.string().optional(),
+        customerContact: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        customerStreet: z.string().optional(),
+        customerCity: z.string().optional(),
+        fuelTankLocation: z.string().optional(),
+        fuelGenMake: z.string().optional(),
+        fuelGenModel: z.string().optional(),
+        fuelGenSerial: z.string().optional(),
+        fuelTankMake: z.string().optional(),
+        fuelTankUL: z.string().optional(),
+        gensetLocation: z.string().optional(),
+        genModel: z.string().optional(),
+        genSerial: z.string().optional(),
+        hours: z.string().optional(),
+        engineModel: z.string().optional(),
+        engineSerial: z.string().optional(),
+        voltage: z.string().optional(),
+        kw: z.string().optional(),
+        phase: z.string().optional(),
+        alternatorMake: z.string().optional(),
+        alternatorModel: z.string().optional(),
+        alternatorSerial: z.string().optional(),
+        alternatorLeads: z.string().optional(),
+        ambientTemp: z.string().optional(),
+        relativeHumidity: z.string().optional(),
+        ats1Make: z.string().optional(),
+        ats1Model: z.string().optional(),
+        ats1Serial: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        // TODO: implement createSetupForm in db.ts
+        return { success: true, id: 1 };
+      }),
+    
+    update: publicProcedure
+      .input(z.object({
+        id: z.number(),
+        techName: z.string().optional(),
+        serviceDate: z.string().optional(),
+        timeIn: z.string().optional(),
+        timeOut: z.string().optional(),
+        serviceOrder: z.string().optional(),
+        customerName: z.string().optional(),
+        customerContact: z.string().optional(),
+        telephone: z.string().optional(),
+        email: z.string().optional(),
+        customerStreet: z.string().optional(),
+        customerCity: z.string().optional(),
+        fuelTankLocation: z.string().optional(),
+        fuelGenMake: z.string().optional(),
+        fuelGenModel: z.string().optional(),
+        fuelGenSerial: z.string().optional(),
+        fuelTankMake: z.string().optional(),
+        fuelTankUL: z.string().optional(),
+        gensetLocation: z.string().optional(),
+        genModel: z.string().optional(),
+        genSerial: z.string().optional(),
+        hours: z.string().optional(),
+        engineModel: z.string().optional(),
+        engineSerial: z.string().optional(),
+        voltage: z.string().optional(),
+        kw: z.string().optional(),
+        phase: z.string().optional(),
+        alternatorMake: z.string().optional(),
+        alternatorModel: z.string().optional(),
+        alternatorSerial: z.string().optional(),
+        alternatorLeads: z.string().optional(),
+        ambientTemp: z.string().optional(),
+        relativeHumidity: z.string().optional(),
+        ats1Make: z.string().optional(),
+        ats1Model: z.string().optional(),
+        ats1Serial: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        // TODO: implement updateSetupForm in db.ts
+        return { success: true };
+      }),
+  }),
+
   // Reports management
   reports: router({
     list: publicProcedure.query(async () => {
@@ -286,11 +382,11 @@ export const appRouter = router({
         observations: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        await createReport({
+        const report = await createReport({
           ...input,
           testDate: new Date(input.testDate),
         });
-        return { success: true };
+        return { success: true, id: report.id };
       }),
     
     update: publicProcedure

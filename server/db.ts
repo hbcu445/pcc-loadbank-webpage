@@ -197,7 +197,8 @@ export async function createReport(report: InsertReport) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   const result = await db.insert(reports).values(report);
-  return result;
+  // @ts-ignore - insertId exists on the result
+  return { id: Number(result[0]?.insertId || result.insertId) };
 }
 
 export async function updateReport(id: number, updates: Partial<InsertReport>) {
