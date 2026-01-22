@@ -79,3 +79,15 @@
 - [x] Implement auto-save for unit check-in form
 - [x] Link forms to scheduled units for data persistence
 - [x] Add Generator Source asset number field to units table (format: "UNIT-91800")
+
+## Units Tab Restructure
+
+- [x] Add status column with color-coded indicators (Not Scheduled, Scheduled, Passed, Passed with Issues, Failed/Aborted)
+- [x] Implement form completion tracking (Setup Sheet complete, Load Bank Report complete)
+- [x] Add completion badges/checkmarks to units table
+- [x] Create actions column with quick access buttons (Schedule, View Details, View Setup Sheet, View Load Bank Report)
+- [x] Add table sorting functionality (by status, last test date, unit number)
+- [x] Add filter dropdown (by status, by load bank type)
+- [x] Add search functionality for units
+- [x] Add quick stats summary at top (units passed, need attention, not scheduled)
+- [x] Implement "View Report" modal for completed setup sheets and load bank reports
