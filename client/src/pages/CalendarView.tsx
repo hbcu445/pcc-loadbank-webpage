@@ -3,7 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ChevronLeft, ChevronRight, X, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, X, Loader2, CloudRain, Download } from "lucide-react";
+import ScheduleDetailPanel from "@/components/ScheduleDetailPanel";
+import * as XLSX from 'xlsx';
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 import { DndProvider, useDrag, useDrop } from 'react-dnd';
@@ -21,7 +23,7 @@ interface DragItem {
   unitNumber: string;
 }
 
-function ScheduleCard({ schedule, unit, onRemove }: any) {
+function ScheduleCard({ schedule, unit, onRemove, onClick }: any) {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: 'schedule',
     item: { scheduleId: schedule.id, unitId: schedule.unitId, unitNumber: unit?.unitNumber },
@@ -52,7 +54,8 @@ function ScheduleCard({ schedule, unit, onRemove }: any) {
   return (
     <div
       ref={dragRef}
-      className={`text-xs p-2 rounded ${getStatusColor(schedule.status)} ${getLoadBankColor(unit?.loadBank)} text-white cursor-move relative group ${
+      onClick={() => onClick && onClick()}
+      className={`text-xs p-2 rounded ${getStatusColor(schedule.status)} ${getLoadBankColor(unit?.loadBank)} text-white cursor-pointer relative group ${
         isDragging ? 'opacity-50' : ''
       }`}
     >
@@ -65,7 +68,7 @@ function ScheduleCard({ schedule, unit, onRemove }: any) {
       >
         <X className="h-3 w-3" />
       </button>
-      <div className="font-medium truncate pr-4">{unit?.unitNumber || 'Unknown'}</div>
+      <div className="font-bold text-sm truncate pr-4 text-white drop-shadow-md">{unit?.unitNumber || 'Unknown'}</div>
       <div className="text-[10px] opacity-90 truncate">{unit?.loadBank}</div>
     </div>
   );
@@ -84,12 +87,14 @@ function TimeSlot({ date, timeSlot, schedules, units, onDrop, onAddUnit }: any) 
 
   const slotSchedules = schedules.filter((s: any) => s.timeSlot === timeSlot);
 
+  const slotBgColor = timeSlot === '8am' ? 'bg-blue-50' : 'bg-yellow-50';
+  
   return (
     <div
       ref={dropRef}
       className={`min-h-[60px] p-1.5 border rounded ${
-        isOver ? 'bg-accent/20 border-accent' : 'border-border'
-      } ${slotSchedules.length === 0 ? 'cursor-pointer hover:bg-accent/5' : ''}`}
+        isOver ? 'bg-accent/20 border-accent' : `border-border ${slotBgColor}`
+      } ${slotSchedules.length === 0 ? 'cursor-pointer hover:bg-accent/10' : ''}`}
       onClick={() => {
         if (slotSchedules.length === 0) {
           onAddUnit(date, timeSlot);
@@ -101,17 +106,20 @@ function TimeSlot({ date, timeSlot, schedules, units, onDrop, onAddUnit }: any) 
       </div>
       <div className="space-y-1">
         {slotSchedules.length > 0 ? (
-          slotSchedules.map((schedule: any) => {
+          // Only show the first schedule if multiple exist (fix duplicates)
+          (() => {
+            const schedule = slotSchedules[0];
             const unit = units.find((u: any) => u.id === schedule.unitId);
             return (
               <ScheduleCard
                 key={schedule.id}
                 schedule={schedule}
                 unit={unit}
+                onClick={() => onAddUnit(date, timeSlot, schedule, unit)}
                 onRemove={(id: number) => onDrop({ scheduleId: id, unitId: schedule.unitId, unitNumber: unit?.unitNumber }, null, null)}
               />
             );
-          })
+          })()
         ) : (
           <div className="text-[10px] text-muted-foreground text-center py-2">
             Click to add
@@ -126,6 +134,8 @@ function CalendarViewContent() {
   const [currentMonth, setCurrentMonth] = useState(new Date(2026, 1, 1)); // February 2026
   const [selectedSlot, setSelectedSlot] = useState<{ date: Date; timeSlot: string } | null>(null);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [weatherBlockedDates, setWeatherBlockedDates] = useState<Set<string>>(new Set());
+  const [selectedSchedule, setSelectedSchedule] = useState<{ schedule: any; unit: any } | null>(null);
   
   const { data: schedules = [], refetch: refetchSchedules } = trpc.schedules.list.useQuery();
   const { data: units = [], refetch: refetchUnits } = trpc.units.list.useQuery();
@@ -207,7 +217,7 @@ function CalendarViewContent() {
     return weekdays;
   };
 
-  // Check if date is blocked (Feb 2-6, 2026)
+  // Check if date is blocked (Feb 2-6, 2026 or weather-blocked)
   const isDateBlocked = (date: Date): boolean => {
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -218,7 +228,26 @@ function CalendarViewContent() {
       return true;
     }
     
+    // Check weather-blocked dates
+    const dateKey = date.toISOString().split('T')[0];
+    if (weatherBlockedDates.has(dateKey)) {
+      return true;
+    }
+    
     return false;
+  };
+  
+  const toggleWeatherBlock = (date: Date) => {
+    const dateKey = date.toISOString().split('T')[0];
+    const newBlocked = new Set(weatherBlockedDates);
+    if (newBlocked.has(dateKey)) {
+      newBlocked.delete(dateKey);
+      toast.success('Weather block removed');
+    } else {
+      newBlocked.add(dateKey);
+      toast.success('Date blocked for weather');
+    }
+    setWeatherBlockedDates(newBlocked);
   };
 
   const handleDrop = (item: DragItem, targetDate: Date | null, targetTimeSlot: string | null) => {
@@ -257,8 +286,48 @@ function CalendarViewContent() {
     }
   };
 
-  const handleAddUnit = (date: Date, timeSlot: string) => {
-    setSelectedSlot({ date, timeSlot });
+  const handleAddUnit = (date: Date, timeSlot: string, schedule?: any, unit?: any) => {
+    if (schedule && unit) {
+      // Editing existing schedule
+      setSelectedSchedule({ schedule, unit });
+    } else {
+      // Adding new unit
+      setSelectedSlot({ date, timeSlot });
+    }
+  };
+  
+  const handleExportToExcel = () => {
+    // Prepare data for export
+    const exportData = schedules.map((schedule: any) => {
+      const unit = units.find((u: any) => u.id === schedule.unitId);
+      const scheduleDate = new Date(schedule.scheduleDate);
+      return {
+        'Date': scheduleDate.toLocaleDateString('en-US'),
+        'Day': scheduleDate.toLocaleDateString('en-US', { weekday: 'long' }),
+        'Time Slot': schedule.timeSlot === '8am' ? '8:00 AM' : '1:00 PM',
+        'Unit Number': unit?.unitNumber || '',
+        'Location': unit?.location || '',
+        'Load Bank': unit?.loadBank || '',
+        'kW': unit?.kw || '',
+        'Manufacturer': unit?.manufacturer || '',
+        'Model': unit?.model || '',
+        'Technician': schedule.technicianName || '',
+        'Status': schedule.status || '',
+        'Notes': schedule.clientNotes || '',
+      };
+    });
+    
+    // Create workbook and worksheet
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Schedule');
+    
+    // Generate filename with current date
+    const filename = `PCC_LoadBank_Schedule_${new Date().toISOString().split('T')[0]}.xlsx`;
+    
+    // Save file
+    XLSX.writeFile(wb, filename);
+    toast.success('Schedule exported successfully');
   };
 
   const handleSelectUnit = (unitId: number) => {
@@ -332,6 +401,14 @@ function CalendarViewContent() {
             <div className="flex gap-2">
               <Button
                 variant="outline"
+                onClick={handleExportToExcel}
+                className="mr-2"
+              >
+                <Download className="h-4 w-4 mr-2" />
+                Export to Excel
+              </Button>
+              <Button
+                variant="outline"
                 size="icon"
                 onClick={goToPreviousMonth}
                 disabled={currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 1}
@@ -342,7 +419,7 @@ function CalendarViewContent() {
                 variant="outline"
                 size="icon"
                 onClick={goToNextMonth}
-                disabled={currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 2}
+                disabled={currentMonth.getFullYear() === 2026 && currentMonth.getMonth() === 3}
               >
                 <ChevronRight className="h-4 w-4" />
               </Button>
@@ -384,11 +461,37 @@ function CalendarViewContent() {
                         {getDayName(day.date)}
                       </div>
                     </div>
-                    {day.isBlocked && (
-                      <Badge variant="destructive" className="text-xs">
-                        Blocked
-                      </Badge>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {day.isBlocked && (
+                        <Badge variant="destructive" className="text-xs">
+                          {weatherBlockedDates.has(day.date.toISOString().split('T')[0]) ? 'Weather' : 'Blocked'}
+                        </Badge>
+                      )}
+                      {!day.isBlocked && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWeatherBlock(day.date);
+                          }}
+                          className="p-1 hover:bg-accent/20 rounded transition-colors"
+                          title="Toggle weather block"
+                        >
+                          <CloudRain className="h-3 w-3 text-muted-foreground hover:text-blue-500" />
+                        </button>
+                      )}
+                      {weatherBlockedDates.has(day.date.toISOString().split('T')[0]) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWeatherBlock(day.date);
+                          }}
+                          className="p-1 hover:bg-accent/20 rounded transition-colors"
+                          title="Remove weather block"
+                        >
+                          <CloudRain className="h-3 w-3 text-blue-500" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   
                   {/* Time slots */}
@@ -463,6 +566,17 @@ function CalendarViewContent() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Schedule Detail Panel */}
+      {selectedSchedule && (
+        <ScheduleDetailPanel
+          schedule={selectedSchedule.schedule}
+          unit={selectedSchedule.unit}
+          open={true}
+          onClose={() => setSelectedSchedule(null)}
+          onUpdate={refetchSchedules}
+        />
       )}
 
       {/* Unit Selection Dialog */}

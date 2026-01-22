@@ -56,3 +56,14 @@
 - [x] Implement drag-and-drop functionality for units within calendar
 - [x] Create unscheduled units list/panel
 - [x] Seed database with all 21 units from units.json
+
+## New User Requests
+
+- [x] Color-code time slot boxes (morning: light blue, afternoon: light yellow)
+- [x] Fix duplicate unit entries - only show one unit per slot
+- [x] Make unit numbers more visible with distinct colors
+- [x] Ensure March 2026 is included in calendar
+- [x] Add raindrop weather icon option to block rainy days
+- [x] Implement schedule detail editor (click unit to edit notes, technician, status)
+- [x] Connect report form to scheduled units with pre-fill
+- [x] Add calendar export to Excel/PDF
