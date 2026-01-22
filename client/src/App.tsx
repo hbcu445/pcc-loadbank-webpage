@@ -1,38 +1,58 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
+import { useState, useEffect } from "react";
+import { trpc } from "./lib/trpc";
+import Login from "./pages/Login";
+import MainLayout from "./components/MainLayout";
+import CalendarView from "./pages/CalendarView";
+import UnitsView from "./pages/UnitsView";
+import ReportsView from "./pages/ReportsView";
+import UploadsView from "./pages/UploadsView";
+import { Loader2 } from "lucide-react";
 
-function Router() {
-  // make sure to consider if you need authentication for certain routes
+function AppContent() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [currentView, setCurrentView] = useState("calendar");
+  
+  const { data: authStatus, isLoading } = trpc.auth.checkAuth.useQuery();
+
+  useEffect(() => {
+    if (authStatus) {
+      setIsAuthenticated(authStatus.authenticated);
+    }
+  }, [authStatus]);
+
+  if (isLoading || isAuthenticated === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Login onLoginSuccess={() => setIsAuthenticated(true)} />;
+  }
+
   return (
-    <Switch>
-      <Route path={"/"} component={Home} />
-      <Route path={"/404"} component={NotFound} />
-      {/* Final fallback route */}
-      <Route component={NotFound} />
-    </Switch>
+    <MainLayout currentView={currentView} onViewChange={setCurrentView}>
+      {currentView === "calendar" && <CalendarView />}
+      {currentView === "units" && <UnitsView />}
+      {currentView === "reports" && <ReportsView />}
+      {currentView === "uploads" && <UploadsView />}
+    </MainLayout>
   );
 }
-
-// NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
 
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider
-        defaultTheme="light"
-        // switchable
-      >
+      <ThemeProvider defaultTheme="light">
         <TooltipProvider>
           <Toaster />
-          <Router />
+          <AppContent />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
