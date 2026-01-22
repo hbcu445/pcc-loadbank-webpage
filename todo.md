@@ -42,3 +42,7 @@
 - [ ] Configure PDF generation library
 - [ ] Test all features end-to-end
 - [ ] Save initial checkpoint
+
+## User Requested Changes
+
+- [x] Hide Saturdays and Sundays from calendar display (show only weekdays)

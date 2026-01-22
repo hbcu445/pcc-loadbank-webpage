@@ -8,7 +8,6 @@ import { toast } from "sonner";
 
 interface CalendarDay {
   date: Date;
-  isCurrentMonth: boolean;
   isBlocked: boolean;
   schedules: any[];
 }
@@ -20,60 +19,35 @@ export default function CalendarView() {
   const { data: schedules = [], refetch } = trpc.schedules.list.useQuery();
   const { data: units = [] } = trpc.units.list.useQuery();
 
-  // Generate calendar days
-  const generateCalendarDays = (): CalendarDay[] => {
+  // Generate weekdays only (Mon-Fri)
+  const generateWeekdays = (): CalendarDay[] => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
     
-    const firstDay = new Date(year, month, 1);
-    const lastDay = new Date(year, month + 1, 0);
-    const daysInMonth = lastDay.getDate();
-    const startingDayOfWeek = firstDay.getDay();
+    const weekdays: CalendarDay[] = [];
     
-    const days: CalendarDay[] = [];
-    
-    // Previous month days
-    const prevMonthLastDay = new Date(year, month, 0).getDate();
-    for (let i = startingDayOfWeek - 1; i >= 0; i--) {
-      const date = new Date(year, month - 1, prevMonthLastDay - i);
-      days.push({
-        date,
-        isCurrentMonth: false,
-        isBlocked: false,
-        schedules: []
-      });
-    }
-    
-    // Current month days
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(year, month, day);
-      const isBlocked = isDateBlocked(date);
-      const daySchedules = schedules.filter(s => {
-        const scheduleDate = new Date(s.scheduleDate);
-        return scheduleDate.toDateString() === date.toDateString();
-      });
+      const dayOfWeek = date.getDay();
       
-      days.push({
-        date,
-        isCurrentMonth: true,
-        isBlocked,
-        schedules: daySchedules
-      });
+      // Only include Monday (1) through Friday (5)
+      if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+        const isBlocked = isDateBlocked(date);
+        const daySchedules = schedules.filter(s => {
+          const scheduleDate = new Date(s.scheduleDate);
+          return scheduleDate.toDateString() === date.toDateString();
+        });
+        
+        weekdays.push({
+          date,
+          isBlocked,
+          schedules: daySchedules
+        });
+      }
     }
     
-    // Next month days to fill the grid
-    const remainingDays = 42 - days.length; // 6 rows × 7 days
-    for (let day = 1; day <= remainingDays; day++) {
-      const date = new Date(year, month + 1, day);
-      days.push({
-        date,
-        isCurrentMonth: false,
-        isBlocked: false,
-        schedules: []
-      });
-    }
-    
-    return days;
+    return weekdays;
   };
 
   // Check if date is blocked (Feb 2-6, 2026)
@@ -90,7 +64,7 @@ export default function CalendarView() {
     return false;
   };
 
-  const calendarDays = generateCalendarDays();
+  const weekdays = generateWeekdays();
   
   const monthNames = [
     "January", "February", "March", "April", "May", "June",
@@ -124,6 +98,10 @@ export default function CalendarView() {
     }
   };
 
+  const getDayName = (date: Date) => {
+    return date.toLocaleDateString('en-US', { weekday: 'short' });
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -152,59 +130,63 @@ export default function CalendarView() {
             </div>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            February - March 2026 • First week of February (2-6) is blocked
+            February - March 2026 • Weekdays Only (Mon-Fri) • First week of February (2-6) is blocked
           </p>
         </CardHeader>
         <CardContent>
-          {/* Calendar Grid */}
-          <div className="grid grid-cols-7 gap-2">
+          {/* Calendar Grid - Weekdays Only */}
+          <div className="grid grid-cols-5 gap-3">
             {/* Day headers */}
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map(day => (
               <div key={day} className="text-center font-semibold text-sm py-2 text-muted-foreground">
                 {day}
               </div>
             ))}
             
-            {/* Calendar days */}
-            {calendarDays.map((day, index) => {
+            {/* Calendar days - Weekdays only */}
+            {weekdays.map((day, index) => {
               const isToday = day.date.toDateString() === new Date().toDateString();
               
               return (
                 <div
                   key={index}
                   className={`
-                    min-h-24 p-2 border rounded-lg transition-colors
-                    ${!day.isCurrentMonth ? 'bg-muted/30 text-muted-foreground' : 'bg-card'}
-                    ${day.isBlocked ? 'bg-destructive/10 border-destructive/30' : ''}
+                    min-h-32 p-3 border rounded-lg transition-colors
+                    ${day.isBlocked ? 'bg-destructive/10 border-destructive/30' : 'bg-card'}
                     ${isToday ? 'ring-2 ring-accent' : ''}
-                    ${day.isCurrentMonth && !day.isBlocked ? 'hover:bg-accent/5 cursor-pointer' : ''}
+                    ${!day.isBlocked ? 'hover:bg-accent/5 cursor-pointer' : ''}
                   `}
                   onClick={() => {
-                    if (day.isCurrentMonth && !day.isBlocked) {
+                    if (!day.isBlocked) {
                       setSelectedDate(day.date);
                     }
                   }}
                 >
-                  <div className="flex items-start justify-between mb-1">
-                    <span className={`text-sm font-medium ${isToday ? 'text-accent font-bold' : ''}`}>
-                      {day.date.getDate()}
-                    </span>
+                  <div className="flex items-start justify-between mb-2">
+                    <div>
+                      <div className={`text-lg font-bold ${isToday ? 'text-accent' : ''}`}>
+                        {day.date.getDate()}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {getDayName(day.date)}
+                      </div>
+                    </div>
                     {day.isBlocked && (
-                      <Badge variant="destructive" className="text-xs px-1 py-0">
+                      <Badge variant="destructive" className="text-xs">
                         Blocked
                       </Badge>
                     )}
                   </div>
                   
                   {/* Time slots */}
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     {day.schedules.length > 0 ? (
                       day.schedules.map((schedule, idx) => {
                         const unit = units.find(u => u.id === schedule.unitId);
                         return (
                           <div
                             key={idx}
-                            className={`text-xs p-1 rounded ${getStatusColor(schedule.status)} text-white`}
+                            className={`text-xs p-1.5 rounded ${getStatusColor(schedule.status)} text-white`}
                           >
                             <div className="font-medium">{schedule.timeSlot === '8am' ? '8 AM' : '1 PM'}</div>
                             {unit && <div className="truncate">{unit.unitNumber}</div>}
@@ -212,10 +194,10 @@ export default function CalendarView() {
                         );
                       })
                     ) : (
-                      !day.isBlocked && day.isCurrentMonth && (
-                        <div className="text-xs text-muted-foreground space-y-0.5">
-                          <div>8 AM: Available</div>
-                          <div>1 PM: Available</div>
+                      !day.isBlocked && (
+                        <div className="text-xs text-muted-foreground space-y-1">
+                          <div className="p-1 border border-dashed rounded">8 AM: Available</div>
+                          <div className="p-1 border border-dashed rounded">1 PM: Available</div>
                         </div>
                       )
                     )}
