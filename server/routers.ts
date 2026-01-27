@@ -1,18 +1,17 @@
-import { COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
-import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { router, publicProcedure } from "./_core/trpc";
 import { z } from "zod";
-import { verifyPassword, setAuthCookie, clearAuthCookie } from "./passwordAuth";
-import { 
-  getAllUnits, 
+import {
+  getAllUnits,
+  getUnitById,
   createUnit,
   getAllSchedules,
   getSchedulesByDateRange,
+  getScheduleById,
   createSchedule,
   updateSchedule,
   deleteSchedule,
   getAllReports,
+  getReportById,
   getReportByScheduleId,
   createReport,
   updateReport,
@@ -21,6 +20,7 @@ import {
   deleteReportUpload
 } from "./db";
 import { sendReportEmail } from "./emailService";
+import { supabase } from "./supabase";
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
@@ -28,107 +28,28 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// Load Bible verses
-const bibleVerses = JSON.parse(
-  readFileSync(join(__dirname, 'data/bible_verses.json'), 'utf-8')
-);
-
-// Load units data for seeding
-const unitsData = JSON.parse(
-  readFileSync(join(__dirname, 'data/units.json'), 'utf-8')
-);
-
 export const appRouter = router({
-  system: systemRouter,
-  
-  auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
-    logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
-      return { success: true } as const;
-    }),
-    
-    // Password authentication
-    checkAuth: publicProcedure.query(({ ctx }) => {
-      const authCookie = ctx.req.cookies?.['pcc_auth'];
-      return { authenticated: authCookie === 'authenticated' };
-    }),
-    
-    login: publicProcedure
-      .input(z.object({ password: z.string() }))
-      .mutation(({ input, ctx }) => {
-        if (verifyPassword(input.password)) {
-          setAuthCookie(ctx.res);
-          return { success: true };
-        }
-        return { success: false, error: 'Invalid password' };
-      }),
-      
-    logoutPassword: publicProcedure.mutation(({ ctx }) => {
-      clearAuthCookie(ctx.res);
-      return { success: true };
-    }),
-  }),
-
-  // Bible verses
-  bibleVerses: router({
-    getRandom: publicProcedure.query(() => {
-      const randomIndex = Math.floor(Math.random() * bibleVerses.length);
-      return bibleVerses[randomIndex];
-    }),
-  }),
-
   // Units management
   units: router({
     list: publicProcedure.query(async () => {
       return await getAllUnits();
     }),
     
-    seedUnits: publicProcedure.mutation(async () => {
-      // Check if units already exist
-      const existing = await getAllUnits();
-      if (existing.length > 0) {
-        return { success: true, message: 'Units already seeded', count: existing.length };
-      }
-      
-      // Insert all units from JSON
-      for (const unit of unitsData) {
-        await createUnit(unit);
-      }
-      
-      return { success: true, message: 'Units seeded successfully', count: unitsData.length };
-    }),
+    getById: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return await getUnitById(input.id);
+      }),
     
-    seed: publicProcedure.mutation(async () => {
-      // Transform and seed units
-      const units = unitsData.map((unit: any) => ({
-        unitNumber: unit.UNIT,
-        location: unit.LOCATION,
-        manufacturer: unit.MAKE || null,
-        model: unit.MODEL || null,
-        serialNumber: unit['S/N'] || null,
-        kw: unit.kW.toString(),
-        voltage: unit.VOLTAGE || null,
-        distance: unit.DISTANCE ? unit.DISTANCE.toString() : null,
-        loadBank: unit.LOAD_BANK,
-        colorCode: unit.COLOR_CODE,
-        notes: null
-      }));
-      
-      // Check if already seeded
-      const existing = await getAllUnits();
-      if (existing.length > 0) {
-        return { success: true, message: 'Units already seeded', count: existing.length };
-      }
-      
-      // Seed units
-      for (const unit of units) {
-        await createUnit(unit);
-      }
-      
-      return { success: true, message: 'Units seeded successfully', count: units.length };
-    }),
+    create: publicProcedure
+      .input(z.object({
+        name: z.string(),
+        location: z.string().optional(),
+        status: z.enum(['active', 'inactive', 'maintenance']).optional(),
+      }))
+      .mutation(async ({ input }) => {
+        return await createUnit(input);
+      }),
   }),
 
   // Schedules management
@@ -137,130 +58,169 @@ export const appRouter = router({
       return await getAllSchedules();
     }),
     
-    autoSchedule: publicProcedure.mutation(async () => {
-      // Get all units
-      const units = await getAllUnits();
-      if (units.length === 0) {
-        throw new Error('No units available. Please seed units first.');
-      }
-      
-      // Clear existing schedules
-      const existing = await getAllSchedules();
-      for (const schedule of existing) {
-        await deleteSchedule(schedule.id);
-      }
-      
-      // Generate weekdays for Feb-March 2026, excluding blocked dates (Feb 2-6)
-      const weekdays = [];
-      for (let month = 1; month <= 2; month++) { // Feb (1) and March (2)
-        const daysInMonth = new Date(2026, month + 1, 0).getDate();
-        for (let day = 1; day <= daysInMonth; day++) {
-          const date = new Date(2026, month, day);
-          const dayOfWeek = date.getDay();
-          
-          // Only weekdays (Mon-Fri)
-          if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-            // Skip blocked dates (Feb 2-6)
-            if (month === 1 && day >= 2 && day <= 6) {
-              continue;
-            }
-            weekdays.push(date);
-          }
-        }
-      }
-      
-      // Distribute units across available dates
-      let unitIndex = 0;
-      const timeSlots: ('8am' | '1pm')[] = ['8am', '1pm'];
-      
-      for (const date of weekdays) {
-        for (const timeSlot of timeSlots) {
-          if (unitIndex >= units.length) {
-            break; // All units scheduled
-          }
-          
-          const unit = units[unitIndex];
-          await createSchedule({
-            unitId: unit.id,
-            scheduleDate: date,
-            timeSlot: timeSlot,
-            status: 'scheduled',
-            technicianName: null,
-            clientNotes: null,
-          });
-          
-          unitIndex++;
-        }
-        
-        if (unitIndex >= units.length) {
-          break;
-        }
-      }
-      
-      return { success: true, message: `Scheduled ${unitIndex} units`, count: unitIndex };
-    }),
-    
     getByDateRange: publicProcedure
       .input(z.object({
         startDate: z.string(),
         endDate: z.string(),
       }))
       .query(async ({ input }) => {
-        const start = new Date(input.startDate);
-        const end = new Date(input.endDate);
-        return await getSchedulesByDateRange(start, end);
+        return await getSchedulesByDateRange(
+          new Date(input.startDate),
+          new Date(input.endDate)
+        );
+      }),
+    
+    getById: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return await getScheduleById(input.id);
       }),
     
     create: publicProcedure
       .input(z.object({
         unitId: z.number(),
         scheduleDate: z.string(),
-        timeSlot: z.enum(['8am', '1pm']),
-        status: z.enum(['scheduled', 'confirmed', 'finished']).optional(),
         technicianName: z.string().optional(),
-        clientNotes: z.string().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']).optional(),
       }))
       .mutation(async ({ input }) => {
-        await createSchedule({
-          ...input,
+        return await createSchedule({
+          unitId: input.unitId,
           scheduleDate: new Date(input.scheduleDate),
+          technicianName: input.technicianName,
+          notes: input.notes,
+          status: input.status,
         });
-        return { success: true };
       }),
     
     update: publicProcedure
       .input(z.object({
         id: z.number(),
+        unitId: z.number().optional(),
         scheduleDate: z.string().optional(),
-        timeSlot: z.enum(['8am', '1pm']).optional(),
         technicianName: z.string().optional(),
-        status: z.enum(['scheduled', 'confirmed', 'finished', 'issues']).optional(),
-        clientNotes: z.string().optional(),
-        techNotes: z.string().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['scheduled', 'in_progress', 'completed', 'cancelled']).optional(),
       }))
       .mutation(async ({ input }) => {
-        const { id, scheduleDate, ...updates } = input;
-        const finalUpdates = {
-          ...updates,
-          ...(scheduleDate ? { scheduleDate: new Date(scheduleDate) } : {}),
+        const { id, scheduleDate, ...rest } = input;
+        const updates = {
+          ...rest,
+          ...(scheduleDate && { scheduleDate: new Date(scheduleDate) }),
         };
-        await updateSchedule(id, finalUpdates);
-        return { success: true };
+        return await updateSchedule(id, updates);
       }),
     
     delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        await deleteSchedule(input.id);
+        return await deleteSchedule(input.id);
+      }),
+  }),
+
+  // Load Bank Tests management
+  loadBankTests: router({
+    list: publicProcedure.query(async () => {
+      const { data, error } = await supabase.from('loadbanktests').select('*');
+      if (error) {
+        console.error('[Supabase] Error fetching loadbanktests:', error);
+        return [];
+      }
+      return data || [];
+    }),
+    
+    getByScheduleId: publicProcedure
+      .input(z.object({ scheduleId: z.number() }))
+      .query(async ({ input }) => {
+        const { data, error } = await supabase
+          .from('loadbanktests')
+          .select('*')
+          .eq('scheduleid', input.scheduleId)
+          .single();
+        
+        if (error && error.code !== 'PGRST116') {
+          console.error('[Supabase] Error fetching loadbanktest:', error);
+        }
+        return data || null;
+      }),
+    
+    create: publicProcedure
+      .input(z.object({
+        scheduleId: z.number(),
+        unitId: z.number(),
+        testData: z.any(),
+      }))
+      .mutation(async ({ input }) => {
+        const { data, error } = await supabase
+          .from('loadbanktests')
+          .insert({
+            scheduleid: input.scheduleId,
+            unitid: input.unitId,
+            formdata: input.testData,
+            created_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
+        
+        if (error) {
+          console.error('[Supabase] Error creating loadbanktest:', error);
+          throw new Error(`Failed to save load bank test: ${error.message}`);
+        }
+        
+        console.log('[Supabase] Load bank test created successfully:', data.id);
+        return { success: true, id: data.id };
+      }),
+    
+    update: publicProcedure
+      .input(z.object({
+        id: z.number(),
+        testData: z.any(),
+      }))
+      .mutation(async ({ input }) => {
+        const { error } = await supabase
+          .from('loadbanktests')
+          .update({
+            formdata: input.testData,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', input.id);
+        
+        if (error) {
+          console.error('[Supabase] Error updating loadbanktest:', error);
+          throw new Error(`Failed to update load bank test: ${error.message}`);
+        }
+        
+        console.log('[Supabase] Load bank test updated successfully:', input.id);
         return { success: true };
       }),
   }),
 
   // Setup Forms management
-  setupForms: router({ list: publicProcedure.query(async () => {
-      // TODO: implement getAllSetupForms
-      return [];
+  setupForms: router({
+    list: publicProcedure.query(async () => {
+      const { data, error } = await supabase.from('setupforms').select('*');
+      if (error) {
+        console.error('[Supabase] Error fetching setupforms:', error);
+        return [];
+      }
+      return data || [];
     }),
+    
+    getByScheduleId: publicProcedure
+      .input(z.object({ scheduleId: z.number() }))
+      .query(async ({ input }) => {
+        const { data, error } = await supabase
+          .from('setupforms')
+          .select('*')
+          .eq('scheduleid', input.scheduleId)
+          .single();
+        
+        if (error && error.code !== 'PGRST116') {
+          console.error('[Supabase] Error fetching setupform:', error);
+        }
+        return data || null;
+      }),
     
     create: publicProcedure
       .input(z.object({
@@ -303,8 +263,26 @@ export const appRouter = router({
         ats1Serial: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        // TODO: implement createSetupForm in db.ts
-        return { success: true, id: 1 };
+        const { scheduleId, unitId, ...formData } = input;
+        
+        const { data, error } = await supabase
+          .from('setupforms')
+          .insert({
+            scheduleid: scheduleId,
+            unitid: unitId,
+            formdata: formData,
+            created_at: new Date().toISOString(),
+          })
+          .select()
+          .single();
+        
+        if (error) {
+          console.error('[Supabase] Error creating setupform:', error);
+          throw new Error(`Failed to save setup form: ${error.message}`);
+        }
+        
+        console.log('[Supabase] Setup form created successfully:', data.id);
+        return { success: true, id: data.id };
       }),
     
     update: publicProcedure
@@ -347,7 +325,22 @@ export const appRouter = router({
         ats1Serial: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        // TODO: implement updateSetupForm in db.ts
+        const { id, ...formData } = input;
+        
+        const { error } = await supabase
+          .from('setupforms')
+          .update({
+            formdata: formData,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', id);
+        
+        if (error) {
+          console.error('[Supabase] Error updating setupform:', error);
+          throw new Error(`Failed to update setup form: ${error.message}`);
+        }
+        
+        console.log('[Supabase] Setup form updated successfully:', id);
         return { success: true };
       }),
   }),
@@ -358,6 +351,12 @@ export const appRouter = router({
       return await getAllReports();
     }),
     
+    getById: publicProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ input }) => {
+        return await getReportById(input.id);
+      }),
+    
     getByScheduleId: publicProcedure
       .input(z.object({ scheduleId: z.number() }))
       .query(async ({ input }) => {
@@ -367,92 +366,65 @@ export const appRouter = router({
     create: publicProcedure
       .input(z.object({
         scheduleId: z.number(),
-        unitId: z.number(),
         testDate: z.string(),
-        technicianName: z.string(),
-        siteIdentifier: z.string().optional(),
-        testDuration: z.string().optional(),
-        loadApplied: z.string().optional(),
-        voltageReading: z.string().optional(),
-        frequencyReading: z.string().optional(),
-        oilPressure: z.string().optional(),
-        coolantTemp: z.string().optional(),
-        batteryVoltage: z.string().optional(),
-        testResult: z.enum(['passed', 'failed']),
-        techNotes: z.string().optional(),
-        observations: z.string().optional(),
+        loadBankData: z.any().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['draft', 'completed', 'sent']).optional(),
       }))
       .mutation(async ({ input }) => {
-        const report = await createReport({
-          ...input,
+        return await createReport({
+          scheduleId: input.scheduleId,
           testDate: new Date(input.testDate),
+          loadBankData: input.loadBankData,
+          notes: input.notes,
+          status: input.status,
         });
-        return { success: true, id: report.id };
       }),
     
     update: publicProcedure
       .input(z.object({
         id: z.number(),
-        testDuration: z.string().optional(),
-        loadApplied: z.string().optional(),
-        voltageReading: z.string().optional(),
-        frequencyReading: z.string().optional(),
-        oilPressure: z.string().optional(),
-        coolantTemp: z.string().optional(),
-        batteryVoltage: z.string().optional(),
-        testResult: z.enum(['passed', 'failed']).optional(),
-        techNotes: z.string().optional(),
-        observations: z.string().optional(),
-        pdfUrl: z.string().optional(),
-        emailSent: z.boolean().optional(),
+        testDate: z.string().optional(),
+        loadBankData: z.any().optional(),
+        notes: z.string().optional(),
+        status: z.enum(['draft', 'completed', 'sent']).optional(),
       }))
       .mutation(async ({ input }) => {
-        const { id, ...updates } = input;
-        await updateReport(id, updates);
-        return { success: true };
+        const { id, testDate, ...rest } = input;
+        const updates = {
+          ...rest,
+          ...(testDate && { testDate: new Date(testDate) }),
+        };
+        return await updateReport(id, updates);
       }),
     
     sendEmail: publicProcedure
       .input(z.object({
-        unitNumber: z.string(),
-        manufacturer: z.string().optional(),
-        model: z.string().optional(),
-        kwRating: z.string().optional(),
-        technicianName: z.string(),
-        testDate: z.string(),
-        testResult: z.enum(['passed', 'failed']),
-        techNotes: z.string().optional(),
-        observations: z.string().optional(),
-        noLoadVoltage: z.string().optional(),
-        noLoadFrequency: z.string().optional(),
-        load25Voltage: z.string().optional(),
-        load25Frequency: z.string().optional(),
-        load25Amps: z.string().optional(),
-        load50Voltage: z.string().optional(),
-        load50Frequency: z.string().optional(),
-        load50Amps: z.string().optional(),
-        load75Voltage: z.string().optional(),
-        load75Frequency: z.string().optional(),
-        load75Amps: z.string().optional(),
-        load100Voltage: z.string().optional(),
-        load100Frequency: z.string().optional(),
-        load100Amps: z.string().optional(),
-        ambientTemperature: z.string().optional(),
-        humidity: z.string().optional(),
-        weather: z.string().optional(),
+        reportId: z.number(),
+        to: z.string().email(),
+        subject: z.string(),
+        message: z.string().optional(),
       }))
       .mutation(async ({ input }) => {
-        try {
-          const success = await sendReportEmail(input);
-          return { success, message: success ? 'Email sent successfully' : 'Failed to send email' };
-        } catch (error) {
-          console.error('[Reports Router] Email send error:', error);
-          return { success: false, message: 'Error sending email' };
+        const report = await getReportById(input.reportId);
+        if (!report) {
+          throw new Error("Report not found");
         }
+        
+        await sendReportEmail({
+          to: input.to,
+          subject: input.subject,
+          message: input.message || "",
+          reportData: report,
+        });
+        
+        await updateReport(input.reportId, { status: 'sent' });
+        
+        return { success: true };
       }),
   }),
 
-  // Report uploads
+  // Report Uploads management
   reportUploads: router({
     getByScheduleId: publicProcedure
       .input(z.object({ scheduleId: z.number() }))
@@ -465,19 +437,16 @@ export const appRouter = router({
         scheduleId: z.number(),
         fileName: z.string(),
         fileUrl: z.string(),
-        fileSize: z.number().optional(),
-        mimeType: z.string().optional(),
+        fileType: z.string(),
       }))
       .mutation(async ({ input }) => {
-        await createReportUpload(input);
-        return { success: true };
+        return await createReportUpload(input);
       }),
     
     delete: publicProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input }) => {
-        await deleteReportUpload(input.id);
-        return { success: true };
+        return await deleteReportUpload(input.id);
       }),
   }),
 });
